@@ -192,6 +192,59 @@ function resolveScaledSize(visualVariables: EsriVisualVariable[] | undefined, re
   return interpolateSize(sizeInfo.stops, scale);
 }
 
+const HATCH_TILE_SIZE = 8;
+const hatchPatternCache = new Map<string, CanvasPattern | null>();
+
+/** Repeating line pattern for an Esri hatch/cross fill style (transparent background), or null when canvas is unavailable. */
+function getHatchPattern(style: string, color: string): CanvasPattern | null {
+  const key = `${style}|${color}`;
+  if (hatchPatternCache.has(key)) return hatchPatternCache.get(key) ?? null;
+
+  let pattern: CanvasPattern | null = null;
+  const canvas = typeof document === "undefined" ? null : document.createElement("canvas");
+  const ctx = canvas?.getContext("2d");
+  if (canvas && ctx) {
+    const size = HATCH_TILE_SIZE;
+    canvas.width = size;
+    canvas.height = size;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (style === "esriSFSBackwardDiagonal" || style === "esriSFSDiagonalCross") {
+      ctx.moveTo(-1, -1);
+      ctx.lineTo(size + 1, size + 1);
+    }
+    if (style === "esriSFSForwardDiagonal" || style === "esriSFSDiagonalCross") {
+      ctx.moveTo(-1, size + 1);
+      ctx.lineTo(size + 1, -1);
+    }
+    if (style === "esriSFSHorizontal" || style === "esriSFSCross") {
+      ctx.moveTo(0, size / 2);
+      ctx.lineTo(size, size / 2);
+    }
+    if (style === "esriSFSVertical" || style === "esriSFSCross") {
+      ctx.moveTo(size / 2, 0);
+      ctx.lineTo(size / 2, size);
+    }
+    ctx.stroke();
+    pattern = ctx.createPattern(canvas, "repeat");
+  }
+
+  hatchPatternCache.set(key, pattern);
+  return pattern;
+}
+
+/** Fill for an Esri fill symbol: none for esriSFSNull, a line pattern for hatch styles, otherwise solid. */
+function buildFillForSymbol(symbol: EsriSimpleFillSymbol): Fill | undefined {
+  if (symbol.style === "esriSFSNull") return undefined;
+  const color = esriColorToRgba(symbol.color);
+  if (symbol.style && symbol.style !== "esriSFSSolid") {
+    const pattern = getHatchPattern(symbol.style, color);
+    if (pattern) return new Fill({ color: pattern });
+  }
+  return new Fill({ color });
+}
+
 function buildStyleForSymbol(symbol: EsriSymbol | undefined, visualVariables: EsriVisualVariable[] | undefined, resolution: number, rotation = 0): Style {
   if (!symbol) return new Style({ stroke: new Stroke({ color: "rgba(255,0,0,1)", width: 2 }) });
 
@@ -209,7 +262,7 @@ function buildStyleForSymbol(symbol: EsriSymbol | undefined, visualVariables: Es
     case "esriSFS": {
       const outline = symbol.outline;
       return new Style({
-        fill: new Fill({ color: esriColorToRgba(symbol.color) }),
+        fill: buildFillForSymbol(symbol),
         stroke: outline
           ? new Stroke({
               color: esriColorToRgba(outline.color),
