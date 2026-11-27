@@ -18,6 +18,7 @@ FILES=(
   tbl_user_storage.sql
   tbl_app_stats.sql
   tbl_opengis_sidebar_components.sql
+  tbl_search.sql
   tbl_211_raw.sql
   tbl_211_french_raw.sql
   tbl_211_categories.sql
