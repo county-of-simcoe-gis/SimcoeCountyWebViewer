@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.usp_get_map_settings(
 	current_map_name character varying,
 	version_id character varying,
 	secured boolean)
-    RETURNS TABLE(json text, allowed_roles text, is_secured boolean, published boolean) 
+    RETURNS TABLE("json" text, allowed_roles text, is_secured boolean, published boolean) 
     LANGUAGE 'plpgsql'
     COST 100
     VOLATILE PARALLEL UNSAFE

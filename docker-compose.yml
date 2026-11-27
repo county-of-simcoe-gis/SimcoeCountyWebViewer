@@ -20,13 +20,83 @@ services:
     image: simcoecountywebviewernextjs:latest
     ports:
       - "3000:3000"
+    # .env holds secrets; .env.docker (later, so it wins) points DATABASE_URL/PG_* at the
+    # bundled postgis. Use the same pair for `--env-file` so build args match (see README).
     env_file:
       - .env
+      - .env.docker
     environment:
       NODE_ENV: production
-      # Local auth: override with your deployed URL in production
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+    depends_on:
+      postgis:
+        condition: service_healthy
+      geoserver:
+        condition: service_healthy
     extra_hosts:
       # Reach databases/services running on the Docker host (Linux compat)
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
+  postgis:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_password}
+      # Consumed by docker/postgis/initdb/*.sh (first start only)
+      APP_DB_USER: ${APP_DB_USER:-opengis}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-opengis_dev_password}
+      AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
+      AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
+      SEED_ADMIN_GROUP_ID: ${SEED_ADMIN_GROUP_ID:-}
+    ports:
+      - "${POSTGIS_PORT:-5433}:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ./docker/postgis/initdb:/docker-entrypoint-initdb.d:ro
+      - ./scripts:/sql/scripts:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tabular"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.28.2
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      SKIP_DEMO_DATA: "true"
+      # The browser calls GeoServer directly (WMS/WFS are never proxied by Next.js)
+      CORS_ENABLED: "true"
+      CORS_ALLOWED_ORIGINS: ${GEOSERVER_CORS_ORIGINS:-*}
+      GEOSERVER_ADMIN_USER: ${GEOSERVER_ADMIN_USER:-admin}
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_ADMIN_PASSWORD:-geoserver}
+      EXTRA_JAVA_OPTS: ${GEOSERVER_JAVA_OPTS:--Xms256m -Xmx1g}
+    ports:
+      - "${GEOSERVER_PORT:-8080}:8080"
+    volumes:
+      - geoserver_data:/opt/geoserver_data
+    restart: unless-stopped
+
+  # One-shot: creates the GeoServer workspace and PostGIS datastores, then exits
+  geoserver-init:
+    image: curlimages/curl:8.11.1
+    depends_on:
+      geoserver:
+        condition: service_healthy
+    environment:
+      GEOSERVER_ADMIN_USER: ${GEOSERVER_ADMIN_USER:-admin}
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_ADMIN_PASSWORD:-geoserver}
+      APP_DB_USER: ${APP_DB_USER:-opengis}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-opengis_dev_password}
+    volumes:
+      - ./docker/geoserver/init-geoserver.sh:/init-geoserver.sh:ro
+    entrypoint: ["/bin/sh", "/init-geoserver.sh"]
+    restart: "no"
+
+volumes:
+  postgis_data:
+  geoserver_data:
