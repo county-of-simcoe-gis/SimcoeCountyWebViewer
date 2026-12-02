@@ -431,7 +431,7 @@ The app ships as a multi-stage [Dockerfile](Dockerfile) (deps → builder → ru
 Always pass both env files, `.env` first, so `.env.docker` wins. Compose uses them for build args and service settings, and the `app` container loads them at runtime:
 
 ```bash
-npm run docker:up      # docker compose --env-file .env --env-file .env.docker up -d --build
+npm run docker:up      # docker compose up -d --build, then runs geoserver-init (one-shot, removed on exit)
 npm run docker:build   # build only
 npm run docker:down    # stop (add -v to the compose command to also delete DB/GeoServer data)
 ```
@@ -472,7 +472,7 @@ Edits on the host hot-reload inside the container. Container `node_modules` are 
 | ---------------- | ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
 | `postgis`        | `postgis/postgis:17-3.5`            | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                    |
 | `geoserver`      | `docker.osgeo.org/geoserver:2.28.2` | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                     |
-| `geoserver-init` | `curlimages/curl`                   | —                         | One-shot: creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
+| `geoserver-init` | `curlimages/curl`                   | —                         | One-shot (`init` profile, started by `npm run docker:up`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
 | `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`) | Map configuration editor at <http://localhost:3100/config> (see below).      |
 
 **Database initialization** runs once, the first time `postgis` starts with an empty volume (scripts in [docker/postgis/initdb](docker/postgis/initdb)):

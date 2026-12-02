@@ -126,9 +126,13 @@ services:
       - geoserver_data:/opt/geoserver_data
     restart: unless-stopped
 
-  # One-shot: creates the GeoServer workspace and PostGIS datastores, then exits
+  # One-shot: creates the GeoServer workspace and PostGIS datastores, then exits.
+  # The `init` profile keeps it out of plain `up`; run it with
+  # `docker compose run --rm geoserver-init` (npm run docker:up does this) so the
+  # exited container is removed instead of left behind.
   geoserver-init:
     image: curlimages/curl:8.11.1
+    profiles: ["init"]
     depends_on:
       geoserver:
         condition: service_healthy

@@ -14,7 +14,7 @@
     "test:ui": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest --ui",
     "e2e": "playwright test",
     "docker:build": "docker compose --env-file .env --env-file .env.docker build",
-    "docker:up": "docker compose --env-file .env --env-file .env.docker up -d --build",
+    "docker:up": "docker compose --env-file .env --env-file .env.docker up -d --build && docker compose --env-file .env --env-file .env.docker run --rm geoserver-init",
     "docker:down": "docker compose --env-file .env --env-file .env.docker down"
   },
   "dependencies": {
