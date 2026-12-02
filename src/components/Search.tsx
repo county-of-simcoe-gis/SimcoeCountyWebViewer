@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useSession } from "next-auth/react";
+import { filterAccessibleSidebarItems } from "@/lib/sidebarAccess";
 import { FaSearch, FaMapMarkerAlt, FaTools, FaPalette, FaLayerGroup, FaMapPin, FaHome, FaMapMarkedAlt, FaClock, FaBuilding, FaRoad, FaDatabase } from "react-icons/fa";
 import { useConfig } from "@/hooks/useConfig";
 import axiosInstance from "@/lib/axiosInstance";
@@ -33,10 +35,26 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
   const resolvedPlaceholder = placeholder ?? config?.searchPlaceHolder ?? "Search...";
   const hideTypeDropdown = config?.searchHideTypes ?? false;
 
+  // Only tools/themes the current map's menu shows (and the user may access) are searchable
+  const { data: session } = useSession();
+  const tools = useSidebarStore((s) => s.tools);
+  const themes = useSidebarStore((s) => s.themes);
+  const hideTools = useSidebarStore((s) => s.hideTools);
+  const hideThemes = useSidebarStore((s) => s.hideThemes);
+  const visibleTools = useMemo(() => (hideTools ? [] : filterAccessibleSidebarItems(tools, session).filter((t) => t.enabled)), [tools, session, hideTools]);
+  const visibleThemes = useMemo(() => (hideThemes ? [] : filterAccessibleSidebarItems(themes, session).filter((t) => t.enabled)), [themes, session, hideThemes]);
+
   const [searchValue, setSearchValue] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [searchTypes, setSearchTypes] = useState<SearchType[]>([]);
+  const [baseSearchTypes, setBaseSearchTypes] = useState<SearchType[]>([]);
   const [selectedType, setSelectedType] = useState<SearchType>({ label: "All", value: "All" });
+  const searchTypes = useMemo(() => {
+    if (baseSearchTypes.length === 0) return baseSearchTypes;
+    const types = [...baseSearchTypes];
+    if (visibleTools.length > 0) types.push({ label: "Tool", value: "Tool" });
+    if (visibleThemes.length > 0) types.push({ label: "Theme", value: "Theme" });
+    return types;
+  }, [baseSearchTypes, visibleTools.length, visibleThemes.length]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -109,10 +127,8 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
           ...result.map((type) => ({ label: type, value: type })),
           { label: "Open Street Map", value: "Open Street Map" },
           { label: "Map Layer", value: "Map Layer" },
-          { label: "Tool", value: "Tool" },
-          { label: "Theme", value: "Theme" },
         ];
-        setSearchTypes(types);
+        setBaseSearchTypes(types);
         setSelectedType(types[0]);
       } catch (error) {
         console.error("Failed to load search types:", error);
@@ -122,7 +138,7 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
           { label: "Address", value: "Address" },
           { label: "Parcel", value: "Parcel" },
         ];
-        setSearchTypes(basicTypes);
+        setBaseSearchTypes(basicTypes);
         setSelectedType(basicTypes[0]);
       }
     };
@@ -156,35 +172,23 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
         }
       }
 
-      // Search tools
+      // Search tools available in the current map's menu
       if (selectedTypeValue === "All" || selectedTypeValue === "Tool") {
-        if (config?.sidebarToolComponents) {
-          const tools = config.sidebarToolComponents
-            .filter((tool) => tool.name.toUpperCase().includes(upperSearch) && (tool.enabled === undefined || tool.enabled))
-            .map((tool) => ({
-              name: tool.name.replace(/_/g, " "),
-              type: "Tool",
-            }));
-          localResults.push(...tools);
+        for (const tool of visibleTools) {
+          if (tool.name.toUpperCase().includes(upperSearch)) localResults.push({ name: tool.name, type: "Tool" });
         }
       }
 
-      // Search themes
+      // Search themes available in the current map's menu
       if (selectedTypeValue === "All" || selectedTypeValue === "Theme") {
-        if (config?.sidebarThemeComponents) {
-          const themes = config.sidebarThemeComponents
-            .filter((theme) => theme.name?.toUpperCase().includes(upperSearch) && (theme.enabled === undefined || theme.enabled))
-            .map((theme) => ({
-              name: theme.name!.replace(/_/g, " "),
-              type: "Theme",
-            }));
-          localResults.push(...themes);
+        for (const theme of visibleThemes) {
+          if (theme.name.toUpperCase().includes(upperSearch)) localResults.push({ name: theme.name, type: "Theme" });
         }
       }
 
       return localResults;
     },
-    [config],
+    [visibleTools, visibleThemes],
   );
 
   // Merge local results with API results, deduplicating API results
