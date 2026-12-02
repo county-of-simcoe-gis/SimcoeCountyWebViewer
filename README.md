@@ -473,12 +473,24 @@ Edits on the host hot-reload inside the container. Container `node_modules` are 
 | `postgis`        | `postgis/postgis:17-3.5`            | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                    |
 | `geoserver`      | `docker.osgeo.org/geoserver:2.28.2` | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                     |
 | `geoserver-init` | `curlimages/curl`                   | —                         | One-shot: creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
+| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`) | Map configuration editor at <http://localhost:3100/config> (see below).      |
 
 **Database initialization** runs once, the first time `postgis` starts with an empty volume (scripts in [docker/postgis/initdb](docker/postgis/initdb)):
 
 1. `00-init-databases.sh` — creates the app login role (`APP_DB_USER` / `APP_DB_PASSWORD`), the `tabular` and `weblive` databases, and the `postgis`, `uuid-ossp`, `pg_trgm` and `pgcrypto` extensions.
 2. `10-schema.sh` — applies the PostgreSQL scripts from [scripts](scripts) (tables and `usp_*` functions) to `tabular`, then grants the app role access to both databases.
-3. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds an `admin` role and the `COUNTY OF SIMCOE` location mapped to that Azure AD group.
+3. `15-config-schema.sh` — adds what the Config app needs on top of that (`tbl_municipality_lookup`, the `is_advertised` map column), using the scripts from `../SimcoeCountyWebViewerConfig/scripts`.
+4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds an `admin` role and the `COUNTY OF SIMCOE` location mapped to that Azure AD group, plus an `admin` role for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`).
+
+#### Config app (map configuration editor)
+
+The `config` service builds the sibling [SimcoeCountyWebViewerConfig](../SimcoeCountyWebViewerConfig) project (its `Dockerfile.compose`) and shares the `tabular` database with the viewer, so maps saved in the editor show up in the viewer. It must be checked out next to this repository.
+
+- Served at <http://localhost:3100/config> (`CONFIG_PORT`, `CONFIG_BASE_PATH`). `CONFIG_BASE_PATH`, `CONFIG_VIEWER_URL` (the viewer opened by Preview) and the ArcGIS values are build-time; rebuild after changing them.
+- Sign-in is Azure AD only. Use the viewer's app registration (the default) or set `CONFIG_AZURE_AD_TENANT_ID`, `CONFIG_AZURE_AD_CLIENT_ID` and `CONFIG_AZURE_AD_CLIENT_SECRET` in `.env`. Add the redirect URI `http://localhost:3100/config/api/auth/callback/azure-ad` to the registration.
+- Only users in an Azure AD group mapped to the `admin` or `editor` role in `tbl_security_roles` for that app id can sign in. Set `SEED_ADMIN_GROUP_ID` before the first start to seed an admin group, or insert rows manually. Set a random `CONFIG_NEXTAUTH_SECRET` in `.env` for anything shared.
+- The service only receives the `CONFIG_*` values (no `env_file`), so the viewer's secrets are not passed to it.
+- Hot reload: `docker compose --env-file .env --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml up config postgis` bind-mounts the Config source.
 
 To re-run initialization (this **deletes all local data**): `docker compose --env-file .env --env-file .env.docker down -v`, then `npm run docker:up`. Credentials and ports come from [.env.docker](.env.docker); the defaults are for local development only — change `GEOSERVER_ADMIN_PASSWORD` and the DB passwords for anything shared. Keep `APP_DB_PASSWORD` URL-safe (letters/digits/`_-.`), and keep `DATABASE_URL` / `PG_*` in step with `APP_DB_USER` / `APP_DB_PASSWORD` if you change them.
 

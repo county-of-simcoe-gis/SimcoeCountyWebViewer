@@ -41,6 +41,21 @@ else
   echo "Skipping security role seed (set SEED_ADMIN_GROUP_ID, AZURE_AD_TENANT_ID and AZURE_AD_CLIENT_ID to enable)"
 fi
 
+# The Config app signs in with its own Azure AD app registration (defaults to the viewer's,
+# in which case the admin role above already covers it).
+if [[ -n "${CONFIG_AZURE_AD_TENANT_ID:-}" && -n "${CONFIG_AZURE_AD_CLIENT_ID:-}" && -n "${SEED_ADMIN_GROUP_ID:-}" ]]; then
+  echo "Seeding Config app admin role for group $SEED_ADMIN_GROUP_ID"
+  "${PSQL[@]}" -v tenant="$CONFIG_AZURE_AD_TENANT_ID" -v app_id="$CONFIG_AZURE_AD_CLIENT_ID" -v group_id="$SEED_ADMIN_GROUP_ID" <<'SQL'
+INSERT INTO public.tbl_security_roles (name, azure_ad_group_id, description, azure_tenant_id, azure_app_id)
+SELECT 'admin', :'group_id', 'Config app administrator role (seeded)', :'tenant', :'app_id'
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.tbl_security_roles r
+  WHERE r.name = 'admin' AND r.azure_tenant_id = :'tenant'
+    AND r.azure_ad_group_id = :'group_id' AND r.azure_app_id = :'app_id'
+);
+SQL
+fi
+
 # Seed rows were inserted as superuser; re-grant for anything created above.
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname tabular -v app_user="$APP_DB_USER" <<'SQL'
 GRANT ALL ON ALL TABLES IN SCHEMA public TO :"app_user";

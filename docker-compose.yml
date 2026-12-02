@@ -37,6 +37,47 @@ services:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
+  # Map configuration editor (sibling project). Shares the `tabular` database with the viewer.
+  # Deliberately not using env_file: it only gets the CONFIG_* values below, never the viewer's secrets.
+  config:
+    build:
+      context: ../SimcoeCountyWebViewerConfig
+      dockerfile: Dockerfile.compose
+      target: runner
+      additional_contexts:
+        # Optional corporate proxy CA (same ./certs directory the viewer uses)
+        certs: ./certs
+      args:
+        CORP_CA: ${CORP_CA:-false}
+        CORP_CA_FILE: ${CORP_CA_FILE:-}
+        # NEXT_PUBLIC_* vars are inlined at build time
+        NEXT_PUBLIC_BASE_PATH: ${CONFIG_BASE_PATH:-/config}
+        # Viewer used by the Preview button
+        NEXT_PUBLIC_MAP_URL_UNSECURE: ${CONFIG_VIEWER_URL:-http://localhost:3000/}
+        NEXT_PUBLIC_MAP_URL_SECURE: ${CONFIG_VIEWER_URL:-http://localhost:3000/}
+        NEXT_PUBLIC_ESRI_PORTAL_URL: ${NEXT_PUBLIC_ESRI_PORTAL_URL:-}
+        NEXT_PUBLIC_ESRI_APP_ID: ${NEXT_PUBLIC_ESRI_APP_ID:-}
+    image: simcoecountywebviewerconfig:latest
+    ports:
+      - "${CONFIG_PORT:-3100}:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${APP_DB_USER:-opengis}:${APP_DB_PASSWORD:-opengis_dev_password}@postgis:5432/tabular
+      NEXT_PUBLIC_BASE_PATH: ${CONFIG_BASE_PATH:-/config}
+      # Must be the browser-facing URL, including the base path
+      NEXTAUTH_URL: ${CONFIG_NEXTAUTH_URL:-http://localhost:3100/config/api/auth}
+      NEXTAUTH_SECRET: ${CONFIG_NEXTAUTH_SECRET:-local-dev-only-change-me}
+      # Azure AD app registration used to sign in. Defaults to the viewer's registration.
+      AZURE_AD_TENANT_ID: ${CONFIG_AZURE_AD_TENANT_ID:-${AZURE_AD_TENANT_ID:-}}
+      AZURE_AD_CLIENT_ID: ${CONFIG_AZURE_AD_CLIENT_ID:-${AZURE_AD_CLIENT_ID:-}}
+      AZURE_AD_CLIENT_SECRET: ${CONFIG_AZURE_AD_CLIENT_SECRET:-${AZURE_AD_CLIENT_SECRET:-}}
+      GEOSERVER_SCOPE: ${CONFIG_GEOSERVER_SCOPE:-}
+      APP_ENV: ${CONFIG_APP_ENV:-dev}
+    depends_on:
+      postgis:
+        condition: service_healthy
+    restart: unless-stopped
+
   postgis:
     image: postgis/postgis:17-3.5
     environment:
@@ -48,12 +89,16 @@ services:
       AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
       AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
       SEED_ADMIN_GROUP_ID: ${SEED_ADMIN_GROUP_ID:-}
+      # Config app registration, used to seed its admin role (defaults to the viewer's)
+      CONFIG_AZURE_AD_TENANT_ID: ${CONFIG_AZURE_AD_TENANT_ID:-${AZURE_AD_TENANT_ID:-}}
+      CONFIG_AZURE_AD_CLIENT_ID: ${CONFIG_AZURE_AD_CLIENT_ID:-${AZURE_AD_CLIENT_ID:-}}
     ports:
       - "${POSTGIS_PORT:-5433}:5432"
     volumes:
       - postgis_data:/var/lib/postgresql/data
       - ./docker/postgis/initdb:/docker-entrypoint-initdb.d:ro
       - ./scripts:/sql/scripts:ro
+      - ../SimcoeCountyWebViewerConfig/scripts:/sql/config-scripts:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d tabular"]
       interval: 5s
