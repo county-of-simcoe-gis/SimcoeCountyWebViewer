@@ -79,7 +79,8 @@ async function refreshAccessToken(token: ExtendedToken): Promise<ExtendedToken> 
 }
 
 // Construct the correct callback URL with /api/auth/ path
-const getCallbackUrl = () => `${process.env.NEXTAUTH_URL}api/auth/callback/azuread`;
+const getCallbackUrl = () =>
+  `${(process.env.NEXTAUTH_URL ?? "").replace(/\/+$/, "")}/api/auth/callback/azuread`;
 
 export const authOptions: NextAuthOptions = {
   providers: [

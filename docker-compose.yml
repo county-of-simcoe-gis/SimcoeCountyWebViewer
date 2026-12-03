@@ -72,6 +72,8 @@ services:
       AZURE_AD_CLIENT_ID: ${CONFIG_AZURE_AD_CLIENT_ID:-${AZURE_AD_CLIENT_ID:-}}
       AZURE_AD_CLIENT_SECRET: ${CONFIG_AZURE_AD_CLIENT_SECRET:-${AZURE_AD_CLIENT_SECRET:-}}
       GEOSERVER_SCOPE: ${CONFIG_GEOSERVER_SCOPE:-}
+      # Map (tbl_map_settings.id) copied when creating a new map; 20-seed.sh creates it with this id
+      TEMPLATE_ID: ${CONFIG_TEMPLATE_ID:-00000000-0000-4000-8000-000000000001}
       APP_ENV: ${CONFIG_APP_ENV:-dev}
     depends_on:
       postgis:
@@ -92,6 +94,7 @@ services:
       # Config app registration, used to seed its admin role (defaults to the viewer's)
       CONFIG_AZURE_AD_TENANT_ID: ${CONFIG_AZURE_AD_TENANT_ID:-${AZURE_AD_TENANT_ID:-}}
       CONFIG_AZURE_AD_CLIENT_ID: ${CONFIG_AZURE_AD_CLIENT_ID:-${AZURE_AD_CLIENT_ID:-}}
+      CONFIG_TEMPLATE_ID: ${CONFIG_TEMPLATE_ID:-00000000-0000-4000-8000-000000000001}
     ports:
       - "${POSTGIS_PORT:-5433}:5432"
     volumes:
