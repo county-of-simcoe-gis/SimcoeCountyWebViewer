@@ -480,7 +480,8 @@ Edits on the host hot-reload inside the container. Container `node_modules` are 
 1. `00-init-databases.sh` — creates the app login role (`APP_DB_USER` / `APP_DB_PASSWORD`), the `tabular` and `weblive` databases, and the `postgis`, `uuid-ossp`, `pg_trgm` and `pgcrypto` extensions.
 2. `10-schema.sh` — applies the PostgreSQL scripts from [scripts](scripts) (tables and `usp_*` functions) to `tabular`, then grants the app role access to both databases.
 3. `15-config-schema.sh` — adds what the Config app needs on top of that (`tbl_municipality_lookup`, the `is_advertised` map column), using the scripts from `../SimcoeCountyWebViewerConfig/scripts`.
-4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds an `admin` role and the `COUNTY OF SIMCOE` location mapped to that Azure AD group, plus an `admin` role for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`).
+4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds `admin` and `saveToServer` roles mapped to that Azure AD group, plus `admin` and `editor` roles for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`).
+5. `25-seed-sidebar-components.sh` — seeds the sidebar tools and themes in `tbl_opengis_sidebar_components` (only while the table is empty).
 
 #### Config app (map configuration editor)
 

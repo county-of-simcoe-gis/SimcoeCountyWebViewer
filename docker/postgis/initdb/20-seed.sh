@@ -5,10 +5,11 @@ set -euo pipefail
 
 PSQL=(psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname tabular)
 
-echo "Seeding default map"
-"${PSQL[@]}" <<'SQL'
-INSERT INTO public.tbl_map_settings (map_name, changed_by, is_default, is_secured, description)
-VALUES ('public', 'docker-init', true, false, 'Default public map (local Docker)')
+echo "Seeding default map (id ${CONFIG_TEMPLATE_ID:-generated})"
+"${PSQL[@]}" -v template_id="${CONFIG_TEMPLATE_ID:-}" <<'SQL'
+-- The Config app copies this map when creating a new one (its TEMPLATE_ID env var)
+INSERT INTO public.tbl_map_settings (id, map_name, changed_by, is_default, is_secured, description)
+VALUES (COALESCE(NULLIF(:'template_id', '')::uuid, uuid_generate_v4()), 'public', 'docker-init', true, false, 'Default public map (local Docker)')
 ON CONFLICT (map_name) DO NOTHING;
 
 -- Flat payload: JSONToSettings reads title/centerCoords/defaultZoom at the root.
@@ -23,18 +24,27 @@ SQL
 # Roles are keyed by tenant/app id (usp_get_security_roles), so they can only be
 # seeded when those and the Azure AD group to map are provided.
 if [[ -n "${AZURE_AD_TENANT_ID:-}" && -n "${AZURE_AD_CLIENT_ID:-}" && -n "${SEED_ADMIN_GROUP_ID:-}" ]]; then
-  echo "Seeding security roles for group $SEED_ADMIN_GROUP_ID"
+  echo "Seeding admin role for group $SEED_ADMIN_GROUP_ID"
   "${PSQL[@]}" -v tenant="$AZURE_AD_TENANT_ID" -v app_id="$AZURE_AD_CLIENT_ID" -v group_id="$SEED_ADMIN_GROUP_ID" <<'SQL'
--- A row with an app id is a role; a row without one is a location.
 INSERT INTO public.tbl_security_roles (name, azure_ad_group_id, description, azure_tenant_id, azure_app_id)
-SELECT v.name, :'group_id', v.description, :'tenant', v.app_id
+SELECT v.name, :'group_id', v.description, :'tenant', :'app_id'
 FROM (VALUES
-  ('admin', 'Administrator role (seeded)', :'app_id'),
-  ('COUNTY OF SIMCOE', 'County of Simcoe location (seeded)', NULL)
-) AS v(name, description, app_id)
+  ('admin', 'Administrator role (seeded)'),
+  ('saveToServer', 'Save maps to the server (seeded)')
+) AS v(name, description)
 WHERE NOT EXISTS (
   SELECT 1 FROM public.tbl_security_roles r
-  WHERE r.name = v.name AND r.azure_tenant_id = :'tenant' AND r.azure_ad_group_id = :'group_id'
+  WHERE r.name = v.name AND r.azure_tenant_id = :'tenant'
+    AND r.azure_ad_group_id = :'group_id' AND r.azure_app_id = :'app_id'
+);
+
+-- A row without an app id is a location, not a role.
+INSERT INTO public.tbl_security_roles (name, azure_ad_group_id, description, azure_tenant_id, azure_app_id)
+SELECT 'COUNTY OF SIMCOE', :'group_id', 'County of Simcoe location (seeded)', :'tenant', NULL
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.tbl_security_roles r
+  WHERE r.name = 'COUNTY OF SIMCOE' AND r.azure_tenant_id = :'tenant'
+    AND r.azure_ad_group_id = :'group_id' AND r.azure_app_id IS NULL
 );
 SQL
 else
@@ -47,10 +57,14 @@ if [[ -n "${CONFIG_AZURE_AD_TENANT_ID:-}" && -n "${CONFIG_AZURE_AD_CLIENT_ID:-}"
   echo "Seeding Config app admin role for group $SEED_ADMIN_GROUP_ID"
   "${PSQL[@]}" -v tenant="$CONFIG_AZURE_AD_TENANT_ID" -v app_id="$CONFIG_AZURE_AD_CLIENT_ID" -v group_id="$SEED_ADMIN_GROUP_ID" <<'SQL'
 INSERT INTO public.tbl_security_roles (name, azure_ad_group_id, description, azure_tenant_id, azure_app_id)
-SELECT 'admin', :'group_id', 'Config app administrator role (seeded)', :'tenant', :'app_id'
+SELECT v.name, :'group_id', v.description, :'tenant', :'app_id'
+FROM (VALUES
+  ('admin', 'Config app administrator role (seeded)'),
+  ('editor', 'Config app editor role (seeded)')
+) AS v(name, description)
 WHERE NOT EXISTS (
   SELECT 1 FROM public.tbl_security_roles r
-  WHERE r.name = 'admin' AND r.azure_tenant_id = :'tenant'
+  WHERE r.name = v.name AND r.azure_tenant_id = :'tenant'
     AND r.azure_ad_group_id = :'group_id' AND r.azure_app_id = :'app_id'
 );
 SQL
