@@ -544,6 +544,14 @@ Limitations:
 
 ## Revision History
 
+### v2.0.12 (2026-12-07)
+
+- **Hatch Fill Symbols** — ArcGIS fill symbols that use hatch patterns now render on the map.
+- **Search Scope** — Search returns tools and themes only from the current map's menu that you have access to. Adds a `tbl_search` table and indexes to the database schema.
+- **Attribute Table Actions** — The Actions menu is hidden when a layer is not downloadable.
+- **Docker Demo Stack** — Added a Docker Compose demo with PostGIS, GeoServer initialization, seeded default data, and the Config app.
+- **General Maintenance** — Package dependencies were updated.
+
 ### v2.0.11 (2026-11-12)
 
 - **Basemap Attribution** — The visible basemap's data source credits show along the bottom-right of the map, and can be turned on or off with the new Basemap Attribution option in Settings. Attribution text can be set on basemap, street, imagery, and World Imagery services in the basemap configuration.
