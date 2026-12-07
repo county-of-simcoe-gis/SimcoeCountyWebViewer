@@ -1,5 +1,6 @@
-# Development override — hot reload from Windows host filesystem.
+# Development override — hot reload for the viewer from the Windows host filesystem.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# (Demo stack: see docker-compose.demo.dev.yml for the Config app.)
 services:
   app:
     build:
@@ -18,23 +19,6 @@ services:
       - next_cache_dev:/app/.next
     restart: "no"
 
-  config:
-    build:
-      target: dev
-    image: simcoecountywebviewerconfig:dev
-    command: ["npx", "next", "dev", "--webpack"]
-    environment:
-      NODE_ENV: development
-      CHOKIDAR_USEPOLLING: "true"
-      WATCHPACK_POLLING: "true"
-    volumes:
-      - ../SimcoeCountyWebViewerConfig:/app
-      - config_node_modules_dev:/app/node_modules
-      - config_next_cache_dev:/app/.next
-    restart: "no"
-
 volumes:
   node_modules_dev:
   next_cache_dev:
-  config_node_modules_dev:
-  config_next_cache_dev:

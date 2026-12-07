@@ -33,8 +33,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-# Docker defaults are secret-free and required by docker-compose.yml
-!.env.docker
+# Demo defaults are secret-free and required by docker-compose.demo.yml
+!.env.demo
 
 # vercel
 .vercel

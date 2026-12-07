@@ -1,0 +1,22 @@
+# Demo hot-reload overlay for the Config app (sibling project). Use with the demo stack and
+# the viewer dev overlay:
+# docker compose -f docker-compose.demo.yml -f docker-compose.dev.yml -f docker-compose.demo.dev.yml --env-file .env --env-file .env.demo up
+services:
+  config:
+    build:
+      target: dev
+    image: simcoecountywebviewerconfig:dev
+    command: ["npx", "next", "dev", "--webpack"]
+    environment:
+      NODE_ENV: development
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ../SimcoeCountyWebViewerConfig:/app
+      - config_node_modules_dev:/app/node_modules
+      - config_next_cache_dev:/app/.next
+    restart: "no"
+
+volumes:
+  config_node_modules_dev:
+  config_next_cache_dev:
