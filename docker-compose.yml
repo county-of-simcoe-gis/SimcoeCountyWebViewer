@@ -1,4 +1,6 @@
-name: simcoe-web-viewer
+# Simple stack: the web viewer only. Database and GeoServer settings come from .env.
+# For the bundled PostGIS, GeoServer and Config app, use docker-compose.demo.yml.
+name: simcoe-web-viewer-simple
 
 services:
   app:
@@ -24,8 +26,6 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      # Local auth: override with your deployed URL in production
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
     extra_hosts:
       # Reach databases/services running on the Docker host (Linux compat)
       - "host.docker.internal:host-gateway"

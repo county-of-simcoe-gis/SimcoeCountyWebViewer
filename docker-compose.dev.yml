@@ -1,5 +1,6 @@
-# Development override — hot reload from Windows host filesystem.
+# Development override — hot reload for the viewer from the Windows host filesystem.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# (Demo stack: see docker-compose.demo.dev.yml for the Config app.)
 services:
   app:
     build:

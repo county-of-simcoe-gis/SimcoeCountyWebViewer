@@ -119,8 +119,15 @@ describe("AttributeTablePanel", () => {
     expect(s.tabs).toHaveLength(0);
   });
 
+  it("Actions menu is hidden when the layer is not downloadable", () => {
+    seedTabWithData(makeLayer({ canDownload: false }));
+    render(<AttributeTablePanel />);
+
+    expect(screen.queryByLabelText(/actions menu/i)).not.toBeInTheDocument();
+  });
+
   it("Actions menu is disabled when no rows are selected and enabled when rows are selected", () => {
-    const layer = makeLayer();
+    const layer = makeLayer({ canDownload: true });
     seedTabWithData(layer);
     render(<AttributeTablePanel />);
 
