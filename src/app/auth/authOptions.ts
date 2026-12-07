@@ -79,7 +79,8 @@ async function refreshAccessToken(token: ExtendedToken): Promise<ExtendedToken> 
 }
 
 // Construct the correct callback URL with /api/auth/ path
-const getCallbackUrl = () => `${process.env.NEXTAUTH_URL}api/auth/callback/azuread`;
+const getCallbackUrl = () =>
+  `${(process.env.NEXTAUTH_URL ?? "").replace(/\/+$/, "")}/api/auth/callback/azuread`;
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -173,6 +174,28 @@ export const authOptions: NextAuthOptions = {
         sameSite: "lax",
         path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
         secure: process.env.NODE_ENV === "production",
+      },
+    },
+    // OAuth flow cookies are encrypted with this app's secret; the default names collide with
+    // other NextAuth apps on the same host (e.g. the Config app) and fail to decrypt.
+    state: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}scwv.state`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 900,
+      },
+    },
+    pkceCodeVerifier: {
+      name: `${process.env.NODE_ENV === "production" ? "__Secure-" : ""}scwv.pkce.code_verifier`,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: process.env.NEXT_PUBLIC_BASE_PATH || "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 900,
       },
     },
   },

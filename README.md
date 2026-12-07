@@ -418,26 +418,51 @@ npm run dev
 
 ### Docker
 
-The app ships as a multi-stage [Dockerfile](Dockerfile) (deps → builder → runner) plus Docker Compose files. The production image uses the Next.js `standalone` output and runs as a non-root user on port 3000.
+The app ships as a multi-stage [Dockerfile](Dockerfile) (deps → builder → runner) plus two Docker Compose files:
+
+- [docker-compose.yml](docker-compose.yml) — the web viewer only. It reads `.env` and connects to your own PostgreSQL and GeoServer.
+- [docker-compose.demo.yml](docker-compose.demo.yml) — a demo stack that also runs the bundled PostGIS, GeoServer and the Config app.
+
+The production image uses the Next.js `standalone` output and runs as a non-root user on port 3000.
 
 #### Prerequisites
 
 - Docker Desktop (or Docker Engine + Compose v2).
-- A `.env` file in the repo root (see `env.sample`) — runtime secrets and connection strings are read from it; it is **not** baked into the image.
+- A `.env` file in the repo root (see `env.sample`) — runtime secrets are read from it; it is **not** baked into the image.
+- [.env.demo](.env.demo) (committed, secret-free; demo stack only) — Docker-specific settings that **override** `.env`: the bundled PostGIS/GeoServer credentials and ports, the internal `DATABASE_URL` / `PG_*` connection settings, `NEXTAUTH_URL`, and the build-time `NEXT_PUBLIC_*` values.
 
-#### Production build & run
+#### Viewer only (docker-compose.yml)
 
 ```bash
-docker compose build
-docker compose up -d
+npm run docker:up      # docker compose --env-file .env up -d --build
+npm run docker:build   # build only
+npm run docker:down    # stop
 ```
 
-Then open <http://localhost:3000>. Stop with `docker compose down`.
+Then open <http://localhost:3000>. Database and GeoServer connections come from `.env`, so point `DATABASE_URL` / `PG_*` and `NEXT_PUBLIC_MAP_URL_*` at your own services there.
 
-`NEXT_PUBLIC_*` variables are inlined into the client bundle **at build time**. To change them, pass build args (sourced automatically from `.env`) and rebuild:
+`NEXT_PUBLIC_*` variables are inlined into the client bundle **at build time**. Edit them in `.env` (or pass `--build-arg`) and rebuild:
 
 ```bash
-docker compose build --build-arg NEXT_PUBLIC_BASE_PATH=/viewer
+docker compose --env-file .env build --build-arg NEXT_PUBLIC_BASE_PATH=/viewer
+```
+
+#### Demo stack (docker-compose.demo.yml)
+
+Always pass both env files, `.env` first, so `.env.demo` wins. The `app` container loads them at runtime too:
+
+```bash
+npm run docker:demo        # up -d --build, then runs geoserver-init (one-shot, removed on exit)
+npm run docker:demo:build  # build only
+npm run docker:demo:down   # stop (add -v to the compose command to also delete DB/GeoServer data)
+```
+
+Then open <http://localhost:3000>.
+
+`NEXT_PUBLIC_*` values in the demo stack come from `.env.demo`. Edit them there (or pass `--build-arg`) and rebuild:
+
+```bash
+docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo build --build-arg NEXT_PUBLIC_BASE_PATH=/viewer
 ```
 
 #### Building behind a TLS-inspecting corporate proxy
@@ -448,21 +473,65 @@ If `npm ci` or `prisma generate` fail with `self-signed certificate in certifica
 docker compose build --build-arg CORP_CA=true --build-arg CORP_CA_FILE=<your-ca-file>.pem
 ```
 
-(Or set `CORP_CA=true` and `CORP_CA_FILE=<your-ca-file>.pem` in the environment/`.env`.) Leave them unset outside the corporate network.
+(Or set `CORP_CA=true` and `CORP_CA_FILE=<your-ca-file>.pem` in the environment or `.env`; `.env.demo` doesn't set them.) Leave them unset outside the corporate network.
 
 #### Local development with hot reload
 
 Use the dev override to run the Next.js dev server in a container with your source bind-mounted (file watching uses polling, required on Windows):
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Viewer only
+docker compose --env-file .env -f docker-compose.yml -f docker-compose.dev.yml up
+
+# Demo stack, with the viewer dev server
+docker compose -f docker-compose.demo.yml -f docker-compose.dev.yml --env-file .env --env-file .env.demo up
 ```
 
 Edits on the host hot-reload inside the container. Container `node_modules` are kept in a named volume so Linux binaries aren't shadowed by the Windows host install.
 
+#### Demo stack: bundled PostGIS and GeoServer
+
+`docker-compose.demo.yml` (with the env files above) also starts:
+
+| Service          | Image                               | Host port (override)      | Purpose                                                                            |
+| ---------------- | ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| `postgis`        | `postgis/postgis:17-3.5`            | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                    |
+| `geoserver`      | `docker.osgeo.org/geoserver:2.28.2` | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                     |
+| `geoserver-init` | `curlimages/curl`                   | —                         | One-shot (`init` profile, started by `npm run docker:demo`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
+| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`) | Map configuration editor at <http://localhost:3100/config> (see below).      |
+
+**Database initialization** runs once, the first time `postgis` starts with an empty volume (scripts in [docker/postgis/initdb](docker/postgis/initdb)):
+
+1. `00-init-databases.sh` — creates the app login role (`APP_DB_USER` / `APP_DB_PASSWORD`), the `tabular` and `weblive` databases, and the `postgis`, `uuid-ossp`, `pg_trgm` and `pgcrypto` extensions.
+2. `10-schema.sh` — applies the PostgreSQL scripts from [scripts](scripts) (tables and `usp_*` functions) to `tabular`, then grants the app role access to both databases.
+3. `15-config-schema.sh` — adds what the Config app needs on top of that (`tbl_municipality_lookup`, the `is_advertised` map column), using the scripts from `../SimcoeCountyWebViewerConfig/scripts`.
+4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds `admin` and `saveToServer` roles mapped to that Azure AD group, plus `admin` and `editor` roles for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`).
+5. `25-seed-sidebar-components.sh` — seeds the sidebar tools and themes in `tbl_opengis_sidebar_components` (only while the table is empty).
+
+#### Config app (map configuration editor)
+
+The `config` service builds the sibling [SimcoeCountyWebViewerConfig](../SimcoeCountyWebViewerConfig) project (its `Dockerfile.compose`) and shares the `tabular` database with the viewer, so maps saved in the editor show up in the viewer. It must be checked out next to this repository.
+
+- Served at <http://localhost:3100/config> (`CONFIG_PORT`, `CONFIG_BASE_PATH`). `CONFIG_BASE_PATH`, `CONFIG_VIEWER_URL` (the viewer opened by Preview) and the ArcGIS values are build-time; rebuild after changing them.
+- Sign-in is Azure AD only. Use the viewer's app registration (the default) or set `CONFIG_AZURE_AD_TENANT_ID`, `CONFIG_AZURE_AD_CLIENT_ID` and `CONFIG_AZURE_AD_CLIENT_SECRET` in `.env`. Add the redirect URI `http://localhost:3100/config/api/auth/callback/azure-ad` to the registration.
+- Only users in an Azure AD group mapped to the `admin` or `editor` role in `tbl_security_roles` for that app id can sign in. Set `SEED_ADMIN_GROUP_ID` before the first start to seed an admin group, or insert rows manually. Set a random `CONFIG_NEXTAUTH_SECRET` in `.env` for anything shared.
+- The service only receives the `CONFIG_*` values (no `env_file`), so the viewer's secrets are not passed to it.
+- Hot reload: `docker compose -f docker-compose.demo.yml -f docker-compose.demo.dev.yml --env-file .env --env-file .env.demo up config postgis` bind-mounts the Config source.
+
+To re-run initialization (this **deletes all local data**): `docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo down -v`, then `npm run docker:demo`. Credentials and ports come from [.env.demo](.env.demo); the defaults are for local development only — change `GEOSERVER_ADMIN_PASSWORD` and the DB passwords for anything shared. Keep `APP_DB_PASSWORD` URL-safe (letters/digits/`_-.`), and keep `DATABASE_URL` / `PG_*` in step with `APP_DB_USER` / `APP_DB_PASSWORD` if you change them.
+
+In the demo stack, the `app` container reads `.env` then `.env.demo`, so `DATABASE_URL` and `PG_*` point at the bundled `postgis` service. To use external databases instead, remove those entries from `.env.demo` (the values in `.env` then apply). Connect from the host with e.g. `psql -h localhost -p 5433 -U opengis tabular`.
+
+Limitations:
+
+- The `weblive` database only gets the extensions and grants. The spatial tables and functions used by the property/planning reports (for example `usp_get_arn_municipality`) are not in this repo and must be loaded separately.
+- SQL Server scripts in [scripts](scripts) are not applied; they target the external SQL Server databases, which still come from `.env`.
+- The app has no environment variable for the GeoServer URL: layers come from `src/config.json`, or from the `GEO_URL` URL parameter. To use the local GeoServer, open the viewer with `?GEO_URL=http://localhost:8080/geoserver`. `NEXT_PUBLIC_MAP_URL_*` in `.env.demo` are set to the local GeoServer for the build args.
+- Seeded GeoServer datastores are empty until you publish layers, and the seeded `public` map only sets a title, center and zoom (other settings fall back to `src/config.json`). Edit `tbl_map_settings_json` to customize it.
+
 #### Database connectivity
 
-- The app connects to external PostgreSQL/SQL Server via the connection strings in `.env` — no database container is included.
+- By default the demo stack's `app` container uses the bundled PostGIS service (above). The viewer-only stack uses whatever `DATABASE_URL` / `PG_*` are set in `.env`.
 - To reach a database running **on the Docker host**, use `host.docker.internal` (already mapped via `extra_hosts`).
 
 ### Notes
