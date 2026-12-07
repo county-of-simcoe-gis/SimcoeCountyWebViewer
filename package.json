@@ -13,9 +13,12 @@
     "test:watch": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest",
     "test:ui": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest --ui",
     "e2e": "playwright test",
-    "docker:build": "docker compose --env-file .env --env-file .env.docker build",
-    "docker:up": "docker compose --env-file .env --env-file .env.docker up -d --build && docker compose --env-file .env --env-file .env.docker run --rm geoserver-init",
-    "docker:down": "docker compose --env-file .env --env-file .env.docker down"
+    "docker:build": "docker compose --env-file .env build",
+    "docker:up": "docker compose --env-file .env up -d --build",
+    "docker:down": "docker compose --env-file .env down",
+    "docker:demo:build": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo build",
+    "docker:demo": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo up -d --build && docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo run --rm geoserver-init",
+    "docker:demo:down": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo down"
   },
   "dependencies": {
     "@arcgis/core": "^4.34.8",
