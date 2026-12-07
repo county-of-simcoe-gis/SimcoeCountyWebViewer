@@ -1,6 +1,6 @@
 {
   "name": "simcoecountywebviewernextjs",
-  "version": "2.0.11",
+  "version": "2.0.12",
   "private": true,
   "scripts": {
     "dev": "node scripts/copy-readme.js && cross-env NODE_EXTRA_CA_CERTS=certs/netskope-ca.pem next dev --webpack",
@@ -12,7 +12,13 @@
     "test": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest run --no-coverage --run",
     "test:watch": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest",
     "test:ui": "cross-env NODE_OPTIONS=--max-old-space-size=8192 vitest --ui",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "docker:build": "docker compose --env-file .env build",
+    "docker:up": "docker compose --env-file .env up -d --build",
+    "docker:down": "docker compose --env-file .env down",
+    "docker:demo:build": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo build",
+    "docker:demo": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo up -d --build && docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo run --rm geoserver-init",
+    "docker:demo:down": "docker compose -f docker-compose.demo.yml --env-file .env --env-file .env.demo down"
   },
   "dependencies": {
     "@arcgis/core": "^4.34.8",

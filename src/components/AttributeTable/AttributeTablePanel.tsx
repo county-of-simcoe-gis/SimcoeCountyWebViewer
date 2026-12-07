@@ -419,18 +419,18 @@ export default function AttributeTablePanel(): React.ReactElement | null {
         {/* Actions menu — CSV export + Add selection to My Maps. The menu
             uses a <details> element so clicking anywhere else closes it
             without us wiring up outside-click handlers. */}
-        <details ref={actionsMenuRef} className="dropdown dropdown-top dropdown-end">
-          <summary
-            className={`btn btn-xs btn-ghost ${active.selection.size === 0 || !active.store ? "btn-disabled" : ""}`}
-            title={active.selection.size === 0 ? "Select rows to use actions" : `Actions for ${active.selection.size} selected row(s)`}
-            aria-label="Actions menu"
-          >
-            <FaEllipsisV size={10} />
-            Actions
-            {active.selection.size > 0 ? <span className="opacity-70">({active.selection.size})</span> : null}
-          </summary>
-          <ul className="menu dropdown-content menu-sm bg-base-100 rounded-box z-[1] w-56 p-1 shadow-md border border-base-300">
-            {active.canDownload ? (
+        {active.canDownload ? (
+          <details ref={actionsMenuRef} className="dropdown dropdown-top dropdown-end">
+            <summary
+              className={`btn btn-xs btn-ghost ${active.selection.size === 0 || !active.store ? "btn-disabled" : ""}`}
+              title={active.selection.size === 0 ? "Select rows to use actions" : `Actions for ${active.selection.size} selected row(s)`}
+              aria-label="Actions menu"
+            >
+              <FaEllipsisV size={10} />
+              Actions
+              {active.selection.size > 0 ? <span className="opacity-70">({active.selection.size})</span> : null}
+            </summary>
+            <ul className="menu dropdown-content menu-sm bg-base-100 rounded-box z-[1] w-56 p-1 shadow-md border border-base-300">
               <li>
                 <button
                   type="button"
@@ -443,21 +443,23 @@ export default function AttributeTablePanel(): React.ReactElement | null {
                   <FaDownload size={10} /> {exporting ? "Exporting…" : "Download as CSV"}
                 </button>
               </li>
-            ) : null}
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  actionsMenuRef.current?.removeAttribute("open");
-                  void onAddSelectionToMyMaps();
-                }}
-                disabled={!active.store || active.selection.size === 0}
-              >
-                <FaMapMarkerAlt size={10} /> Add selection to My Maps
-              </button>
-            </li>
-          </ul>
-        </details>
+
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    actionsMenuRef.current?.removeAttribute("open");
+                    void onAddSelectionToMyMaps();
+                  }}
+                  disabled={!active.store || active.selection.size === 0}
+                >
+                  <FaMapMarkerAlt size={10} /> Add selection to My Maps
+                </button>
+              </li>
+            </ul>
+          </details>
+        ) : null}
+
         <button type="button" className="btn btn-xs btn-ghost" onClick={toggleMinimized} title="Minimize attribute table" aria-label="Minimize attribute table">
           <FaWindowMinimize size={10} />
         </button>
