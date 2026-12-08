@@ -22,7 +22,7 @@
   "showWhatsNewOnStartup": false,
   "showWhatsNewPopupOnStartup": false,
   "showTermsOnStartup": true,
-  "googleAnalyticsID": "G-GC5RRXFML6",
+  "googleAnalyticsID": "",
   "appStatsUrl": "",
   "apiUrl": "",
   "apiUrlDev": "",
@@ -43,17 +43,10 @@
   "gitHubFollowUrl": "https://github.com/county-of-simcoe-gis",
   "gitHubFollowHandle": "Follow @simcoecountygis",
   "pushMapNotifications": false,
-  "pushMapNotificationIDs": [
-    1,
-    5,
-    6
-  ],
+  "pushMapNotificationIDs": [1, 5, 6],
   "showHelpButtonInsteadOfFeedback": false,
   "onCoordinateZoomID": false,
-  "centerCoords": [
-    -8878504.68,
-    5543492.45
-  ],
+  "centerCoords": [-8878504.68, 5543492.45],
   "defaultZoom": 10,
   "maxZoom": 20,
   "controls": {
@@ -119,9 +112,7 @@
         "group": {
           "name": "Popular",
           "displayName": "Popular",
-          "visibleLayers": [
-            "simcoe:Assessment Parcel"
-          ]
+          "visibleLayers": ["simcoe:Assessment Parcel"]
         },
         "layerUrl": "https://opengis.simcoe.ca/geoserver/simcoe/Popular/ows?service=wms&version=1.3.0&request=GetCapabilities",
         "secure": false,
@@ -145,9 +136,7 @@
         "group": {
           "name": "All_Layers_Public",
           "displayName": "All Layers Public",
-          "visibleLayers": [
-            "simcoe:Assessment Parcel"
-          ]
+          "visibleLayers": ["simcoe:Assessment Parcel"]
         },
         "layerUrl": "https://opengis.simcoe.ca/geoserver/simcoe/All_Layers_Public/ows?service=wms&version=1.3.0&request=GetCapabilities",
         "secure": false,
@@ -236,9 +225,7 @@
         "type": "array",
         "value": [],
         "splitChar": ",",
-        "relatedKeys": [
-          "All_VISIBLE_LAYERS"
-        ]
+        "relatedKeys": ["All_VISIBLE_LAYERS"]
       },
       "All_VISIBLE_LAYERS": {
         "keyword": "VISIBLE_LAYERS",
