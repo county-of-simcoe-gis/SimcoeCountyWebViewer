@@ -28,7 +28,7 @@ SELECT * FROM (VALUES
   ('THEME', 'Forestry', false, 'View County Forests and Recreation features, conservation, provincial and municipal parks.', 'forestry.png', 2, 12, 'Forestry'),
   ('THEME', 'Zoning', false, '', 'zoning.png', 9, 19, 'Zoning'),
   ('THEME', 'Broadband', false, '', 'broadband_icon.png', 10, 20, 'Broadband'),
-  ('THEME', '511 Live Feeds', false, 'View Live Feeds from the MTO and Waze.', '511.png', 11, 21, 'Five11LiveFeeds'),
+  ('THEME', '511 Live Feeds', false, 'View Live Feeds from the MTO and Waze.', '511.png', 11, 21, 'Five11LiveFeeds')
 ) AS v(component_type, name, is_secure, description, image_url, component_id, id, component_name)
 WHERE NOT EXISTS (SELECT 1 FROM public.tbl_opengis_sidebar_components);
 
