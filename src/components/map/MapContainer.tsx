@@ -190,6 +190,7 @@ export default function MapContainer() {
   const initControlVisibility = useMapStore((s) => s.initControlVisibility);
 
   const setMapLoading = useAppStore((s) => s.setMapLoading);
+  const setMapError = useAppStore((s) => s.setMapError);
 
   // Only extract the stable action functions from popupStore — NOT reactive state.
   // Subscribing to the full store (isVisible, features, etc.) would cause MapContainer
@@ -418,7 +419,7 @@ export default function MapContainer() {
     [registerHandler, unregisterHandler, registerInteraction, unregisterInteraction, registerBoxSelectHandler, unregisterBoxSelectHandler, runBoxSelect],
   );
 
-  useEffect(() => {
+  const createMap = useCallback((): (() => void) | undefined => {
     if (!mapRef.current || mapInstanceRef.current) return;
 
     // ─── HMR fast-path: reuse existing map after Fast Refresh ───────────
@@ -659,6 +660,18 @@ export default function MapContainer() {
       // If the page actually navigates away, the whole window is discarded anyway.
     };
   }, [setMap, setMapControls, addLoadedItem, setMapLoading, setCurrentExtent, setCurrentZoom, setCurrentCenter, initExtentHistory, saveCurrentExtentToHistory, initControlVisibility, urlParamContext]);
+
+  // A failed map build would otherwise leave the loading screen up forever.
+  useEffect(() => {
+    try {
+      return createMap();
+    } catch (error) {
+      console.error("Map initialization failed:", error);
+      setMapError(error instanceof Error ? error.message : "The map could not be initialized.");
+      setMapLoading(false);
+      return undefined;
+    }
+  }, [createMap, setMapError, setMapLoading]);
 
   // Utility functions for URL parameter handling
   const flashPoint = useCallback(

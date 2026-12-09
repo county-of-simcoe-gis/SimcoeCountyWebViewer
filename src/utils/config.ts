@@ -4,6 +4,9 @@ import type { SettingsType } from "@/types/SettingsType";
 import { getAxiosClient } from "@/lib/axiosInstance";
 import localConfig from "@/config.json";
 import { getPublicPath } from "@/utils/getPublicPath";
+import { useToastStore } from "@/hooks/useToast";
+
+const CONFIG_REQUEST_TIMEOUT_MS = 30_000;
 
 function resolveInternalUrl(url: string): string {
   if (!url) return url;
@@ -362,7 +365,7 @@ async function loadConfigFromApi(mapId: string, mapVersion?: string): Promise<Pa
       is_secured?: boolean;
       allowed_roles?: string;
       published?: boolean;
-    }>(requestPath);
+    }>(requestPath, { timeout: CONFIG_REQUEST_TIMEOUT_MS });
     const mapConfig = response.data;
 
     // Check if we have a valid map config with JSON
@@ -745,6 +748,7 @@ export async function loadConfig(configSecured: Record<string, unknown> = {}): P
           throw apiError;
         }
         console.warn("Failed to load config from API, using base config:", apiError);
+        useToastStore.getState().addToast("Could not load this map's settings from the server. Showing default settings.", "warning", 8000);
         // Continue with base config if API fails for other reasons
       }
     }
