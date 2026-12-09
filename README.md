@@ -429,7 +429,7 @@ The production image uses the Next.js `standalone` output and runs as a non-root
 
 - Docker Desktop (or Docker Engine + Compose v2).
 - A `.env` file in the repo root (see `env.sample`) — runtime secrets are read from it; it is **not** baked into the image.
-- [.env.demo](.env.demo) (committed, secret-free; demo stack only) — Docker-specific settings that **override** `.env`: the bundled PostGIS/GeoServer credentials and ports, the internal `DATABASE_URL` / `PG_*` connection settings, `NEXTAUTH_URL`, and the build-time `NEXT_PUBLIC_*` values.
+- [.env.demo](.env.demo) (committed, secret-free; demo stack only) — Docker-specific settings that **override** `.env`: the bundled PostGIS/GeoServer credentials and ports, the internal `DATABASE_URL` / `PG_*` connection settings, `NEXTAUTH_URL`, and the build-time `NEXT_PUBLIC_*` values. It sets `NEXT_PUBLIC_PROPERTY_REPORT_ENABLED=false`, which hides the property popup's "More Information" button because the report needs SQL Server, which the demo stack does not run. Set it to `true` (the default when unset) to show the button.
 
 #### Viewer only (docker-compose.yml)
 

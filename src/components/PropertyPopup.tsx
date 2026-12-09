@@ -99,6 +99,8 @@ export default function PropertyPopup({ propInfo, feature, onClose, onClearParce
     };
   }, [hasZoning, arn]);
   const zoningLabels = getZoningLabels(zoneType);
+  // Build-time flag: the demo stack has no SQL Server for the property report, so it turns this off.
+  const showMoreInfo = process.env.NEXT_PUBLIC_PROPERTY_REPORT_ENABLED !== "false";
 
   const handleCopyARN = () => {
     navigator.clipboard.writeText(arn);
@@ -358,12 +360,14 @@ export default function PropertyPopup({ propInfo, feature, onClose, onClearParce
       {/* Action Buttons — sticky so the scroll container can't shift them away from the cursor */}
       <div className="sticky bottom-0 bg-base-100 mt-1.5 pt-1 pb-0.5 z-10">
         <div className="flex w-full">
-          <button
-            className="btn btn-sm flex-[6] mr-1.5 min-h-8 rounded-sm border-base-300 bg-gradient-to-b from-base-100 to-base-300 text-base-content text-xs font-normal shadow-none hover:border-[#80b9ff] hover:shadow-[0_0_5px_#80b9ff]"
-            onClick={handleMoreInfo}
-          >
-            More Information
-          </button>
+          {showMoreInfo && (
+            <button
+              className="btn btn-sm flex-[6] mr-1.5 min-h-8 rounded-sm border-base-300 bg-gradient-to-b from-base-100 to-base-300 text-base-content text-xs font-normal shadow-none hover:border-[#80b9ff] hover:shadow-[0_0_5px_#80b9ff]"
+              onClick={handleMoreInfo}
+            >
+              More Information
+            </button>
+          )}
           <button
             className="btn btn-sm flex-[4] min-h-8 rounded-sm border-base-300 bg-gradient-to-b from-base-100 to-base-300 text-base-content text-xs font-normal shadow-none hover:border-[#80b9ff] hover:shadow-[0_0_5px_#80b9ff]"
             onClick={handleCloseClick}
