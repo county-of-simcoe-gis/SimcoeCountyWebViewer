@@ -21,6 +21,7 @@ services:
         NEXT_PUBLIC_ESRI_PORTAL_URL: ${NEXT_PUBLIC_ESRI_PORTAL_URL:-}
         NEXT_PUBLIC_ESRI_APP_ID: ${NEXT_PUBLIC_ESRI_APP_ID:-}
         NEXT_PUBLIC_COLLECT_APP_STATS: ${NEXT_PUBLIC_COLLECT_APP_STATS:-false}
+        NEXT_PUBLIC_ADMIN_LOCATION_NAME: ${NEXT_PUBLIC_ADMIN_LOCATION_NAME:-}
     image: simcoecountywebviewernextjs:demo
     ports:
       - "3000:3000"
@@ -95,6 +96,8 @@ services:
       AZURE_AD_TENANT_ID: ${AZURE_AD_TENANT_ID:-}
       AZURE_AD_CLIENT_ID: ${AZURE_AD_CLIENT_ID:-}
       SEED_ADMIN_GROUP_ID: ${SEED_ADMIN_GROUP_ID:-}
+      # Location name seeded for admin access (must match the viewer's NEXT_PUBLIC_ADMIN_LOCATION_NAME)
+      NEXT_PUBLIC_ADMIN_LOCATION_NAME: ${NEXT_PUBLIC_ADMIN_LOCATION_NAME:-}
       # Config app registration, used to seed its admin role (defaults to the viewer's)
       CONFIG_AZURE_AD_TENANT_ID: ${CONFIG_AZURE_AD_TENANT_ID:-${AZURE_AD_TENANT_ID:-}}
       CONFIG_AZURE_AD_CLIENT_ID: ${CONFIG_AZURE_AD_CLIENT_ID:-${AZURE_AD_CLIENT_ID:-}}
