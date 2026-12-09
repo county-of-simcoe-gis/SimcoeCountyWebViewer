@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import Map from "ol/Map";
-import { setStorageItem, getStorageItem } from "@/utils/storage";
+import { setStorageItem, getStorageItem, removeStorageItem } from "@/utils/storage";
 
 // Control visibility configuration
 export interface ControlVisibility {
@@ -23,7 +23,8 @@ export interface ControlVisibility {
   boxSelectResults: boolean;
 }
 
-const STORAGE_KEY_MAP_CONTROLS = "Map Control Settings";
+// Stores only the control toggles the user changed from the map's config defaults
+const STORAGE_KEY_MAP_CONTROLS = "Map Control Overrides";
 
 // Map interaction states that were previously window variables
 interface MapState {
@@ -76,8 +77,8 @@ interface MapState {
 
   // Control visibility actions
   setControlVisibility: (key: keyof ControlVisibility, value: boolean) => void;
-  resetControlVisibilityToDefaults: (config: { controls?: Partial<ControlVisibility> }) => void;
-  initControlVisibility: (config: { controls?: Partial<ControlVisibility> }) => void;
+  resetControlVisibilityToDefaults: (config: ControlsConfig) => void;
+  initControlVisibility: (config: ControlsConfig) => void;
 
   // Loading management (replaces window.loaded array)
   addLoadedItem: (item: string) => void;
@@ -98,8 +99,11 @@ interface MapState {
   setCurrentExtentIndex: (index: number) => void;
 }
 
+// The config tool saves the grid toggle as controls.showGrid
+type ControlsConfig = { controls?: Partial<ControlVisibility> & { showGrid?: boolean } };
+
 // Helper function to get default control visibility from config
-const getDefaultControlVisibility = (config?: { controls?: Partial<ControlVisibility> }): ControlVisibility => {
+const getDefaultControlVisibility = (config?: ControlsConfig): ControlVisibility => {
   return {
     rotate: config?.controls?.rotate ?? false,
     fullScreen: config?.controls?.fullScreen ?? true,
@@ -112,7 +116,7 @@ const getDefaultControlVisibility = (config?: { controls?: Partial<ControlVisibi
     basemap: config?.controls?.basemap ?? true,
     gitHubButton: config?.controls?.gitHubButton ?? true,
     scaleSelector: config?.controls?.scaleSelector ?? false,
-    grid: config?.controls?.grid ?? true,
+    grid: config?.controls?.showGrid ?? config?.controls?.grid ?? true,
     extentHistory: config?.controls?.extentHistory ?? false,
     attribution: config?.controls?.attribution ?? true,
     attributeTable: config?.controls?.attributeTable ?? true,
@@ -122,7 +126,7 @@ const getDefaultControlVisibility = (config?: { controls?: Partial<ControlVisibi
 };
 
 // Helper function to load control visibility from localStorage
-const loadControlVisibilityFromStorage = (config?: { controls?: Partial<ControlVisibility> }): ControlVisibility => {
+const loadControlVisibilityFromStorage = (config?: ControlsConfig): ControlVisibility => {
   if (typeof window === "undefined") {
     return getDefaultControlVisibility(config);
   }
@@ -139,6 +143,22 @@ const loadControlVisibilityFromStorage = (config?: { controls?: Partial<ControlV
   }
 
   return getDefaultControlVisibility(config);
+};
+
+// Persist only the toggles that differ from the map's config defaults, so later config changes still apply to untouched controls
+const saveControlOverrides = (visibility: ControlVisibility, defaults: ControlVisibility) => {
+  if (typeof window === "undefined") return;
+
+  const overrides: Partial<ControlVisibility> = {};
+  (Object.keys(visibility) as (keyof ControlVisibility)[]).forEach((key) => {
+    if (visibility[key] !== defaults[key]) overrides[key] = visibility[key];
+  });
+
+  if (Object.keys(overrides).length === 0) {
+    removeStorageItem(STORAGE_KEY_MAP_CONTROLS);
+  } else {
+    setStorageItem(STORAGE_KEY_MAP_CONTROLS, JSON.stringify(overrides));
+  }
 };
 
 export const useMapStore = create<MapState>((set, get) => ({
@@ -174,16 +194,7 @@ export const useMapStore = create<MapState>((set, get) => ({
   setControlVisibility: (key, value) => {
     set((state) => {
       const newVisibility = { ...state.controlVisibility, [key]: value };
-
-      // Save to localStorage
-      if (typeof window !== "undefined") {
-        try {
-          setStorageItem(STORAGE_KEY_MAP_CONTROLS, JSON.stringify(newVisibility));
-        } catch (e) {
-          console.warn("Failed to save control settings to localStorage", e);
-        }
-      }
-
+      saveControlOverrides(newVisibility, state.mapControlDefaults ?? getDefaultControlVisibility());
       return { controlVisibility: newVisibility };
     });
   },
@@ -195,15 +206,7 @@ export const useMapStore = create<MapState>((set, get) => ({
     const defaults = state.mapControlDefaults || getDefaultControlVisibility();
 
     set({ controlVisibility: defaults });
-
-    // Save to localStorage
-    if (typeof window !== "undefined") {
-      try {
-        setStorageItem(STORAGE_KEY_MAP_CONTROLS, JSON.stringify(defaults));
-      } catch (e) {
-        console.warn("Failed to save control settings to localStorage", e);
-      }
-    }
+    saveControlOverrides(defaults, defaults);
   },
 
   initControlVisibility: (config) => {

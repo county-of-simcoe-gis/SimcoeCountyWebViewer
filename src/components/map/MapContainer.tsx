@@ -533,7 +533,7 @@ export default function MapContainer() {
       fullScreen: activeConfig.controls?.fullScreen ?? true,
       zoomInOut: activeConfig.controls?.zoomInOut ?? true,
       currentLocation: activeConfig.controls?.currentLocation ?? true,
-      followLocation: activeConfig.controls?.followLocation ?? true,
+      followLocation: activeConfig.controls?.followLocation ?? false,
       zoomExtent: activeConfig.controls?.zoomExtent ?? true,
       scale: activeConfig.controls?.scale ?? true,
       scaleLine: activeConfig.controls?.scaleLine ?? true,
@@ -915,6 +915,11 @@ export default function MapContainer() {
     return Array.isArray(coords) && coords.length >= 2 ? coords : [-8878504.68, 5543492.45];
   }, [appStoreConfig]);
   const defaultZoom = useMemo(() => appStoreConfig?.defaultZoom || staticConfig.defaultZoom || 10, [appStoreConfig]);
+
+  // The map is created with bundled defaults, and the saved map JSON often arrives later, so re-apply controls when the config changes
+  useEffect(() => {
+    if (appStoreConfig) initControlVisibility(appStoreConfig);
+  }, [appStoreConfig, initControlVisibility]);
 
   // Apply API config zoom/center/maxZoom when it first loads (after map is already initialized with static defaults)
   useEffect(() => {

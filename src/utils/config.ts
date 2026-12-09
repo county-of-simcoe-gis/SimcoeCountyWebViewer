@@ -153,7 +153,7 @@ export interface AppConfig {
   // Search settings (from map config)
   searchPlaceHolder?: string;
   searchHideTypes?: boolean;
-  searchDefaultType?: string;
+  searchDefaultType?: { label: string; value: string };
   hideSearch?: boolean;
   municipality?: string;
 
@@ -197,6 +197,7 @@ export interface AppConfig {
   baseMapType?: string;
   baseMapServices?: {
     defaultButton?: string;
+    defaultImageryName?: string;
     imageryServices?: unknown[];
     topoServices?: unknown[];
   };
@@ -422,6 +423,29 @@ async function loadConfigFromApi(mapId: string, mapVersion?: string): Promise<Pa
 }
 
 /**
+ * The config tool saves right-click menu options under bare names (e.g. "identify"),
+ * while the context menu checks its item ids ("sc-floating-menu-*").
+ */
+const RIGHT_CLICK_MENU_ID_BY_KEY: Record<string, string> = {
+  basic_mode: "sc-floating-menu-basic-mode",
+  property_click: "sc-floating-menu-property-click",
+  add_mymaps: "sc-floating-menu-add-mymaps",
+  save_map_extent: "sc-floating-menu-save-map-extent",
+  report_problem: "sc-floating-menu-report-problem",
+  identify: "sc-floating-menu-identify",
+  google_maps: "sc-floating-menu-google-maps",
+  more: "sc-floating-menu-more",
+};
+
+function normalizeRightClickMenuVisibility(visibility: Record<string, boolean>): Record<string, boolean> {
+  const normalized: Record<string, boolean> = {};
+  for (const [key, value] of Object.entries(visibility)) {
+    normalized[RIGHT_CLICK_MENU_ID_BY_KEY[key] ?? key] = value;
+  }
+  return normalized;
+}
+
+/**
  * Convert SettingsType to AppConfig format
  */
 function convertSettingsToAppConfig(settings: SettingsType & Record<string, unknown>): Partial<AppConfig> {
@@ -471,7 +495,7 @@ function convertSettingsToAppConfig(settings: SettingsType & Record<string, unkn
 
     // Map right-click menu visibility
     if (general.rightClickMenuVisibility) {
-      config.rightClickMenuVisibility = { ...general.rightClickMenuVisibility };
+      config.rightClickMenuVisibility = normalizeRightClickMenuVisibility(general.rightClickMenuVisibility);
     }
   }
 
@@ -565,10 +589,14 @@ function convertSettingsToAppConfig(settings: SettingsType & Record<string, unkn
   if (settings.Basemaps) {
     const basemaps = settings.Basemaps;
     const hasBasemapData =
-      basemaps.defaultButton || (Array.isArray(basemaps.imageryServices) && basemaps.imageryServices.length > 0) || (Array.isArray(basemaps.topoServices) && basemaps.topoServices.length > 0);
+      basemaps.defaultButton ||
+      basemaps.defaultImageryName ||
+      (Array.isArray(basemaps.imageryServices) && basemaps.imageryServices.length > 0) ||
+      (Array.isArray(basemaps.topoServices) && basemaps.topoServices.length > 0);
     if (hasBasemapData) {
       config.baseMapServices = {};
       if (basemaps.defaultButton) config.baseMapServices.defaultButton = basemaps.defaultButton;
+      if (basemaps.defaultImageryName) config.baseMapServices.defaultImageryName = basemaps.defaultImageryName;
       if (Array.isArray(basemaps.imageryServices) && basemaps.imageryServices.length > 0) config.baseMapServices.imageryServices = basemaps.imageryServices;
       if (Array.isArray(basemaps.topoServices) && basemaps.topoServices.length > 0) config.baseMapServices.topoServices = basemaps.topoServices;
     }

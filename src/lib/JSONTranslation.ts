@@ -189,8 +189,12 @@ const translationTable: { [section: string]: Mapping } = {
       drawingOptionsToolsMenuVisibility: {
         sourceKey: "drawingOptionsToolsMenuVisibility",
         transform: (src) => {
-          const typedSrc = src as { mainSidebarItems?: { drawingOptionsToolsMenuVisibility?: Record<string, boolean> } };
+          const typedSrc = src as {
+            drawingOptionsToolsMenuVisibility?: Record<string, boolean>;
+            mainSidebarItems?: { drawingOptionsToolsMenuVisibility?: Record<string, boolean> };
+          };
           return (
+            typedSrc.drawingOptionsToolsMenuVisibility ||
             typedSrc.mainSidebarItems?.drawingOptionsToolsMenuVisibility || {
               "sc-floating-menu-feature-report": false,
               "sc-floating-menu-buffer": true,
@@ -289,6 +293,7 @@ const translationTable: { [section: string]: Mapping } = {
   Basemaps: {
     children: {
       defaultButton: { sourceKey: "defaultButton" },
+      defaultImageryName: { sourceKey: "baseMapServices.defaultImageryName" },
       imageryServices: { sourceKey: "baseMapServices.imageryServices", default: [] },
       topoServices: { sourceKey: "baseMapServices.topoServices", default: [] },
     },

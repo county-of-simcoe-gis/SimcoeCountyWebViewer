@@ -16,6 +16,7 @@ import { Vector as VectorSource } from "ol/source";
 import VectorLayer from "ol/layer/Vector";
 import { Circle as CircleStyle, Fill, Stroke, Style } from "ol/style";
 import { GeoJSON } from "ol/format";
+import { hexToRgba } from "@/utils/openlayers/ColorHelpers";
 import localConfig from "./config.json";
 import { getZoningLabels, isPrecinct } from "./zoningType";
 
@@ -31,17 +32,20 @@ interface ZoningProps {
   initialArn?: string;
 }
 
-// ── Highlight style (cyan) ───────────────────────────────────────────────────
+// ── Highlight style (map-configured theme color, 30% opacity) ────────────────
 
-const HIGHLIGHT_STYLE = new Style({
-  stroke: new Stroke({ color: [0, 255, 255, 0.3], width: 6 }),
-  fill: new Fill({ color: [0, 255, 255, 0.3] }),
-  image: new CircleStyle({
-    radius: 10,
-    stroke: new Stroke({ color: [0, 255, 255, 0.3], width: 6 }),
-    fill: new Fill({ color: [0, 255, 255, 0.3] }),
-  }),
-});
+const createHighlightStyle = (themeColor: string): Style => {
+  const color = hexToRgba(/^#[0-9a-f]{6}$/i.test(themeColor) ? themeColor : localConfig.themeColor, 0.3);
+  return new Style({
+    stroke: new Stroke({ color, width: 6 }),
+    fill: new Fill({ color }),
+    image: new CircleStyle({
+      radius: 10,
+      stroke: new Stroke({ color, width: 6 }),
+      fill: new Fill({ color }),
+    }),
+  });
+};
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -124,14 +128,14 @@ export default function Zoning({ name = "Zoning", helpLink, hideHeader, onClose,
   const layerIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const layer = new VectorLayer({ source: highlightSourceRef.current, style: HIGHLIGHT_STYLE });
+    const layer = new VectorLayer({ source: highlightSourceRef.current, style: createHighlightStyle(config.themeColor) });
     const id = LayerManager.addLayer(layer, "Themes", "zoning-highlight");
     layerIdRef.current = id;
 
     return () => {
       if (layerIdRef.current) LayerManager.removeLayer(layerIdRef.current);
     };
-  }, []);
+  }, [config.themeColor]);
 
   // React to search results
   const loadReport = useCallback(async (geojson: string, searchType: string, searchName: string) => {

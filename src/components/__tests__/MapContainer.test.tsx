@@ -470,4 +470,20 @@ describe("MapContainer", () => {
     expect(mockView.setMaxZoom).toHaveBeenCalledWith(15);
     localStorage.removeItem("Map Extent");
   });
+
+  it("re-applies control visibility when the saved map config arrives after the map is created", () => {
+    const initial = { ...mockAppStoreState.config };
+    const savedMapConfig = { ...mockAppStoreState.config, controls: { ...mockAppStoreState.config.controls, gitHubButton: false } };
+    let config: unknown = initial;
+    vi.mocked(useAppStore).mockImplementation(((selector?: any) => {
+      const state = { setMapLoading: vi.fn(), urlParameters: {}, config };
+      return typeof selector === "function" ? selector(state) : state;
+    }) as any);
+
+    const { rerender } = render(<MapContainer />);
+    config = savedMapConfig;
+    rerender(<MapContainer />);
+
+    expect(mockMapStore.initControlVisibility).toHaveBeenLastCalledWith(savedMapConfig);
+  });
 });
