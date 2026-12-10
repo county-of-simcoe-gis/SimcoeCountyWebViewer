@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback } from "react";
 import { useMapStore } from "@/stores/mapStore";
+import { useAppStore } from "@/stores/appStore";
 import { useTOCStore } from "@/stores/tocStore";
 import { GeoJSON } from "ol/format";
 import { getAxiosClient } from "@/lib/axiosInstance";
@@ -120,6 +121,7 @@ export interface LiveLayerResult {
 export default function LiveLayerClick() {
   const map = useMapStore((s) => s.map);
   const isToolActive = useMapStore((s) => s.isToolActive);
+  const leftClickIdentify = useAppStore((s) => s.config?.leftClickIdentify !== false);
   const allLayers = useTOCStore((s) => s.allLayers);
   const { registerHandler, unregisterHandler, registerBoxSelectHandler, unregisterBoxSelectHandler } = useInteractionManager();
 
@@ -445,7 +447,7 @@ export default function LiveLayerClick() {
 
   // Register handler for live layer clicks using new system
   useEffect(() => {
-    if (!map) return;
+    if (!map || !leftClickIdentify) return;
 
     // Register handler with MapContainer
     // Priority 20 - runs after property report (priority 10) but still early
@@ -495,7 +497,7 @@ export default function LiveLayerClick() {
     return () => {
       unregisterHandler("live-layer-click");
     };
-  }, [map, isToolActive, queryAllLiveLayers, registerHandler, unregisterHandler]);
+  }, [map, isToolActive, queryAllLiveLayers, registerHandler, unregisterHandler, leftClickIdentify]);
 
   useEffect(() => {
     if (!map) return;

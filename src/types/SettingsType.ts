@@ -99,7 +99,7 @@ export interface SettingsType {
     municipality?: string;
     placeHolder?: string;
     hideTypes?: boolean;
-    defaultSearchType?: string;
+    defaultSearchType?: { label: string; value: string };
   };
 
   // Tools settings
@@ -133,6 +133,7 @@ export interface SettingsType {
   // Basemaps settings
   Basemaps: {
     defaultButton?: string;
+    defaultImageryName?: string;
     imageryServices?: unknown[];
     topoServices?: unknown[];
   };

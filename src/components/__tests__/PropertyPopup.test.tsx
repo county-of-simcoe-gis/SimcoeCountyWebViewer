@@ -224,6 +224,15 @@ describe("PropertyPopup", () => {
     expect(report!.source).toBe("propertyReport");
   });
 
+  it("hides More Information when the property report is disabled", () => {
+    vi.stubEnv("NEXT_PUBLIC_PROPERTY_REPORT_ENABLED", "false");
+    render(<PropertyPopup propInfo={defaultPropInfo} feature={mockFeature} onClose={mockOnClose} onClearParcelLayer={mockOnClearParcelLayer} />);
+    vi.unstubAllEnvs();
+
+    expect(screen.queryByText("More Information")).not.toBeInTheDocument();
+    expect(screen.getByText("Close")).toBeInTheDocument();
+  });
+
   it("calls onClose and clears parcel layer when close button is clicked", () => {
     render(<PropertyPopup propInfo={defaultPropInfo} feature={mockFeature} onClose={mockOnClose} onClearParcelLayer={mockOnClearParcelLayer} />);
 

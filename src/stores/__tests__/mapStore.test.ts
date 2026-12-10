@@ -139,19 +139,34 @@ describe("mapStore", () => {
   });
 
   describe("Control Visibility Persistence", () => {
-    it("should write control visibility to Map Control Settings", () => {
+    it("should persist only toggles changed from config defaults", () => {
+      useMapStore.getState().initControlVisibility({});
       useMapStore.getState().setControlVisibility("rotate", true);
 
-      expect(JSON.parse(localStorageState["Map Control Settings"])).toEqual(expect.objectContaining({ rotate: true }));
+      expect(JSON.parse(localStorageState["Map Control Overrides"])).toEqual({ rotate: true });
     });
 
-    it("should load control visibility from Map Control Settings", () => {
-      localStorageState["Map Control Settings"] = JSON.stringify({ rotate: true, fullScreen: false });
+    it("should clear stored overrides when a toggle returns to its config default", () => {
+      useMapStore.getState().initControlVisibility({});
+      useMapStore.getState().setControlVisibility("rotate", true);
+      useMapStore.getState().setControlVisibility("rotate", false);
+
+      expect(localStorageState["Map Control Overrides"]).toBeUndefined();
+    });
+
+    it("should load stored overrides over config defaults", () => {
+      localStorageState["Map Control Overrides"] = JSON.stringify({ rotate: true });
 
       useMapStore.getState().initControlVisibility({});
 
       expect(useMapStore.getState().controlVisibility.rotate).toBe(true);
-      expect(useMapStore.getState().controlVisibility.fullScreen).toBe(false);
+      expect(useMapStore.getState().controlVisibility.fullScreen).toBe(true);
+    });
+
+    it("should apply config showGrid to the grid control unless overridden", () => {
+      useMapStore.getState().initControlVisibility({ controls: { showGrid: false } });
+
+      expect(useMapStore.getState().controlVisibility.grid).toBe(false);
     });
   });
 

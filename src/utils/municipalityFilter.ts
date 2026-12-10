@@ -7,7 +7,7 @@
  * available for parcels that belong to that municipality.
  */
 
-import { COUNTY_OF_SIMCOE_LOCATION } from "@/types/mapSettings";
+import { ADMIN_LOCATION_NAME } from "@/types/mapSettings";
 import { useAppStore } from "@/stores/appStore";
 
 /**
@@ -70,7 +70,7 @@ export function hasMunicipalityFilter(): boolean {
  * restrictions.
  */
 export function isCountyUser(user: MunicipalityUser): boolean {
-  return (user.locations ?? []).some((location) => location.toLowerCase() === COUNTY_OF_SIMCOE_LOCATION.toLowerCase());
+  return (user.locations ?? []).some((location) => location.toLowerCase() === ADMIN_LOCATION_NAME.toLowerCase());
 }
 
 /**
@@ -88,7 +88,7 @@ export function getUserMunicipality(user: MunicipalityUser): string | null {
   const locations = user.locations ?? [];
   if (locations.length === 0) return null;
 
-  const nonCounty = locations.find((location) => location.toLowerCase() !== COUNTY_OF_SIMCOE_LOCATION.toLowerCase());
+  const nonCounty = locations.find((location) => location.toLowerCase() !== ADMIN_LOCATION_NAME.toLowerCase());
   if (nonCounty) return nonCounty;
 
   // Only County locations means the user is a County user → unrestricted.
