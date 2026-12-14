@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useTOCStore, type TOCLayer, type TOCLayerGroup, type TOCSource } from "@/stores/tocStore";
+import { loadLayerGroupsFromSources } from "@/utils/tocHelpers";
 
 // Mock dependencies
 vi.mock("@/utils/tocHelpers", () => ({
@@ -31,6 +32,7 @@ vi.mock("@/utils/tocHelpers", () => ({
       },
     ],
   }),
+  sortGroups: vi.fn((groups: TOCLayerGroup[]) => groups),
 }));
 
 const mockTOCSource: TOCSource = {
@@ -96,6 +98,7 @@ beforeEach(() => {
     sortAlpha: false,
     isLoading: false,
     hasInitialized: false,
+    layersError: null,
     layerCount: 0,
     helpLink: "",
     sources: [],
@@ -613,6 +616,37 @@ describe("tocStore", () => {
       const isBlank = hasSmallDimensions || ((!layer.legendImage || layer.legendImage === "") && !layer.legendObj);
 
       expect(isBlank).toBe(true);
+    });
+  });
+
+  describe("Layer load failures", () => {
+    let errorSpy: { mockRestore: () => void };
+
+    beforeEach(() => {
+      errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      errorSpy.mockRestore();
+    });
+
+    it("reports the error instead of substituting placeholder groups when loading throws", async () => {
+      vi.mocked(loadLayerGroupsFromSources).mockRejectedValueOnce(new Error("network down"));
+
+      await useTOCStore.getState().loadLayersFromSources();
+
+      const state = useTOCStore.getState();
+      expect(state.layersError).toBe("Failed to load layers: network down");
+      expect(state.layerListGroups).toEqual([]);
+      expect(state.isLoading).toBe(false);
+    });
+
+    it("reports an error when every layer source fails", async () => {
+      vi.mocked(loadLayerGroupsFromSources).mockResolvedValueOnce({ groups: [], defaultGroupName: "", failedSources: ["http://a/wms"] });
+
+      await useTOCStore.getState().loadLayersFromSources();
+
+      expect(useTOCStore.getState().layersError).toBe("None of the layer sources could be loaded.");
     });
   });
 });

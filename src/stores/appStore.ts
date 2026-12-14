@@ -11,6 +11,7 @@ interface AppState {
   // Configuration
   config: AppConfig | null;
   configError: string | null;
+  mapError: string | null;
 
   // App info
   appInfo: {
@@ -33,6 +34,7 @@ interface AppState {
   setConfigLoading: (loading: boolean) => void;
   setConfig: (config: AppConfig | null) => void;
   setConfigError: (error: string | null) => void;
+  setMapError: (error: string | null) => void;
   setAppInfo: (info: Partial<AppState["appInfo"]>) => void;
   setUserName: (userName: string | null) => void;
   setUrlParameters: (params: Record<string, string>) => void;
@@ -54,6 +56,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   configLoading: false,
   config: null,
   configError: null,
+  mapError: null,
   appInfo: {
     name: "",
     version: "",
@@ -71,6 +74,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setConfigLoading: (loading) => set({ configLoading: loading }),
   setConfig: (config) => set({ config, configError: null }),
   setConfigError: (error) => set({ configError: error }),
+  setMapError: (error) => set({ mapError: error }),
   setAppInfo: (info) =>
     set((state) => ({
       appInfo: { ...state.appInfo, ...info },

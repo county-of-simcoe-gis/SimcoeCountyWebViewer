@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { AccessDenied, MapItem, MapConfig, User, CallbackResult } from "@/types/mapSettings";
-import { checkUserAccess, COUNTY_OF_SIMCOE_LOCATION } from "@/types/mapSettings";
+import { checkUserAccess, ADMIN_LOCATION_NAME } from "@/types/mapSettings";
 
 /** Sentinel returned when a map exists but the user is not authorized to access it. */
 const ACCESS_DENIED: AccessDenied = { accessDenied: true };
@@ -22,7 +22,7 @@ function parseAllowedRoles(allowedRoles: string | null | undefined): string[] {
  * True if the user has the County of Simcoe location (case-insensitive).
  */
 function hasCountyLocationAccess(user: User): boolean {
-  return (user.locations ?? []).some((location) => location.toLowerCase() === COUNTY_OF_SIMCOE_LOCATION.toLowerCase());
+  return (user.locations ?? []).some((location) => location.toLowerCase() === ADMIN_LOCATION_NAME.toLowerCase());
 }
 
 /**

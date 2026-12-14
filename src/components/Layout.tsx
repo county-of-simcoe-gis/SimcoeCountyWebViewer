@@ -34,12 +34,16 @@ interface LayoutProps {
   children?: React.ReactNode;
 }
 
+const LAYER_LOAD_GRACE_MS = 10_000;
+
 export default function Layout({ children }: LayoutProps) {
   const mapLoading = useAppStore((s) => s.mapLoading);
   const sidebarLoading = useAppStore((s) => s.sidebarLoading);
   const headerLoading = useAppStore((s) => s.headerLoading);
   const appConfigLoading = useAppStore((s) => s.configLoading);
+  const mapError = useAppStore((s) => s.mapError);
   const layersLoading = useTOCStore((s) => s.isLoading);
+  const layersError = useTOCStore((s) => s.layersError);
   const tocHasInitialized = useTOCStore((s) => s.hasInitialized);
   const setConfig = useAppStore((s) => s.setConfig);
   const setConfigLoading = useAppStore((s) => s.setConfigLoading);
@@ -216,7 +220,19 @@ export default function Layout({ children }: LayoutProps) {
     }
   }, [config]);
 
-  const isLoading = mapLoading || sidebarLoading || headerLoading || appConfigLoading || !tocHasInitialized || layersLoading;
+  // Layer loading gets a short grace period; after that the app proceeds and
+  // late layers pop in under the TOC spinner instead of holding the screen.
+  const [layerGraceExpired, setLayerGraceExpired] = useState(false);
+  useEffect(() => {
+    if (!tocHasInitialized) return;
+    const timer = setTimeout(() => setLayerGraceExpired(true), LAYER_LOAD_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [tocHasInitialized]);
+
+  const startupError = configError || mapError || layersError;
+  const startupErrorTitle = configError ? "Configuration Error" : mapError ? "Map Error" : "Layer Error";
+  const layersBlocking = layersLoading && !layerGraceExpired;
+  const isLoading = !startupError && (mapLoading || sidebarLoading || headerLoading || appConfigLoading || !tocHasInitialized || layersBlocking);
 
   return (
     <div id="app-root" className="relative w-full h-screen overflow-hidden print:hidden">
@@ -226,11 +242,14 @@ export default function Layout({ children }: LayoutProps) {
       {/* Loading Screen */}
       <LoadingScreen visible={isLoading} splashLogoImageName={config?.splashLogoImageName || config?.headerLogoImageName} />
 
-      {/* Error Display */}
-      {configError && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-error/10 text-error p-5 rounded-md border border-error/30 z-[9999]">
-          <h3>Configuration Error</h3>
-          <p>{configError}</p>
+      {/* Error Display: startup failures are shown instead of an endless loading screen */}
+      {startupError && (
+        <div role="alert" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-base-100 text-error p-5 rounded-md border border-error/30 z-[9999] flex flex-col gap-3 max-w-md">
+          <h3 className="font-semibold">{startupErrorTitle}</h3>
+          <p>{startupError}</p>
+          <button type="button" className="btn btn-primary btn-sm self-end" onClick={() => window.location.reload()}>
+            Retry
+          </button>
         </div>
       )}
 

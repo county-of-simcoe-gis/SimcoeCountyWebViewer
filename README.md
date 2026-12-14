@@ -429,7 +429,7 @@ The production image uses the Next.js `standalone` output and runs as a non-root
 
 - Docker Desktop (or Docker Engine + Compose v2).
 - A `.env` file in the repo root (see `env.sample`) — runtime secrets are read from it; it is **not** baked into the image.
-- [.env.demo](.env.demo) (committed, secret-free; demo stack only) — Docker-specific settings that **override** `.env`: the bundled PostGIS/GeoServer credentials and ports, the internal `DATABASE_URL` / `PG_*` connection settings, `NEXTAUTH_URL`, and the build-time `NEXT_PUBLIC_*` values.
+- [.env.demo](.env.demo) (committed, secret-free; demo stack only) — Docker-specific settings that **override** `.env`: the bundled PostGIS/GeoServer credentials and ports, the internal `DATABASE_URL` / `PG_*` connection settings, `NEXTAUTH_URL`, and the build-time `NEXT_PUBLIC_*` values. It sets `NEXT_PUBLIC_PROPERTY_REPORT_ENABLED=false`, which hides the property popup's "More Information" button because the report needs SQL Server, which the demo stack does not run. Set it to `true` (the default when unset) to show the button.
 
 #### Viewer only (docker-compose.yml)
 
@@ -493,19 +493,19 @@ Edits on the host hot-reload inside the container. Container `node_modules` are 
 
 `docker-compose.demo.yml` (with the env files above) also starts:
 
-| Service          | Image                               | Host port (override)      | Purpose                                                                            |
-| ---------------- | ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| `postgis`        | `postgis/postgis:17-3.5`            | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                    |
-| `geoserver`      | `docker.osgeo.org/geoserver:2.28.2` | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                     |
-| `geoserver-init` | `curlimages/curl`                   | —                         | One-shot (`init` profile, started by `npm run docker:demo`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
-| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`) | Map configuration editor at <http://localhost:3100/config> (see below).      |
+| Service          | Image                                       | Host port (override)      | Purpose                                                                                                                               |
+| ---------------- | ------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgis`        | `postgis/postgis:17-3.5`                    | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                                                                       |
+| `geoserver`      | `docker.osgeo.org/geoserver:2.28.2`         | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                                                                        |
+| `geoserver-init` | `curlimages/curl`                           | —                         | One-shot (`init` profile, started by `npm run docker:demo`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
+| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`)    | Map configuration editor at <http://localhost:3100/config> (see below).                                                               |
 
 **Database initialization** runs once, the first time `postgis` starts with an empty volume (scripts in [docker/postgis/initdb](docker/postgis/initdb)):
 
 1. `00-init-databases.sh` — creates the app login role (`APP_DB_USER` / `APP_DB_PASSWORD`), the `tabular` and `weblive` databases, and the `postgis`, `uuid-ossp`, `pg_trgm` and `pgcrypto` extensions.
 2. `10-schema.sh` — applies the PostgreSQL scripts from [scripts](scripts) (tables and `usp_*` functions) to `tabular`, then grants the app role access to both databases.
 3. `15-config-schema.sh` — adds what the Config app needs on top of that (`tbl_municipality_lookup`, the `is_advertised` map column), using the scripts from `../SimcoeCountyWebViewerConfig/scripts`.
-4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds `admin` and `saveToServer` roles mapped to that Azure AD group, plus `admin` and `editor` roles for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`).
+4. `20-seed.sh` — seeds a default `public` map. If `SEED_ADMIN_GROUP_ID`, `AZURE_AD_TENANT_ID` and `AZURE_AD_CLIENT_ID` are set, it also seeds `admin` and `saveToServer` roles mapped to that Azure AD group, plus `admin` and `editor` roles for the Config app's Azure AD app (`CONFIG_AZURE_AD_CLIENT_ID`). The admin location row is named by `NEXT_PUBLIC_ADMIN_LOCATION_NAME` (default `COUNTY OF SIMCOE`).
 5. `25-seed-sidebar-components.sh` — seeds the sidebar tools and themes in `tbl_opengis_sidebar_components` (only while the table is empty).
 
 #### Config app (map configuration editor)
@@ -543,6 +543,12 @@ Limitations:
 ---
 
 ## Revision History
+
+### v2.0.13 (2026-12-14)
+
+- **Loading and Error Handling** — Improved how the app handles startup loading and errors.
+- **Config Option Loading** — Fixed map configuration options not loading correctly.
+- **General Maintenance** — Updated dependencies.
 
 ### v2.0.12 (2026-12-07)
 

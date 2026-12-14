@@ -193,6 +193,8 @@ interface TOCState {
   // Loading state
   isLoading: boolean;
   hasInitialized: boolean;
+  // Set when layer sources fail to load entirely; surfaced by Layout
+  layersError: string | null;
 
   // Layer count
   layerCount: number;
@@ -218,6 +220,7 @@ interface TOCState {
   setSortAlpha: (sort: boolean) => void;
   setIsLoading: (loading: boolean) => void;
   setHasInitialized: (initialized: boolean) => void;
+  setLayersError: (error: string | null) => void;
   setLayerCount: (count: number) => void;
   setHelpLink: (link: string) => void;
   setSources: (sources: TOCSource[]) => void;
@@ -506,6 +509,7 @@ export const useTOCStore = create<TOCState>()(
     sortAlpha: false,
     isLoading: false,
     hasInitialized: false,
+    layersError: null,
     layerCount: 0,
     helpLink: "",
     sources: [],
@@ -988,6 +992,12 @@ export const useTOCStore = create<TOCState>()(
     setHasInitialized: (initialized) => {
       set((state) => {
         state.hasInitialized = initialized;
+      });
+    },
+
+    setLayersError: (error) => {
+      set((state) => {
+        state.layersError = error;
       });
     },
 
@@ -2005,6 +2015,7 @@ export const useTOCStore = create<TOCState>()(
       }
 
       state.setIsLoading(true);
+      state.setLayersError(null);
 
       // Log which sources are being loaded
       // console.log(
@@ -2067,6 +2078,11 @@ export const useTOCStore = create<TOCState>()(
         // Notify user if any sources failed to load
         if (result.failedSources.length > 0) {
           useToastStore.getState().addToast("Some layer sources could not be loaded. Not all layers may be available.", "warning", 8000);
+        }
+
+        // Every source failed or timed out: nothing to show, so surface an error panel
+        if (result.groups.length === 0 && result.failedSources.length > 0) {
+          state.setLayersError("None of the layer sources could be loaded.");
         }
 
         // Set the layer groups for BOTH LIST and FOLDER types (same data, different display)
@@ -2156,27 +2172,7 @@ export const useTOCStore = create<TOCState>()(
         // state.autoFetchAllLegends();
       } catch (error) {
         console.error("Error loading layers:", error);
-
-        // Fallback to mock data if loading fails
-        const mockGroups: TOCLayerGroup[] = state.sources.map((source, index) => ({
-          value: source.group?.name || `group_${index}`,
-          label: source.group?.displayName || `Group ${index}`,
-          defaultGroup: source.primary || false,
-          url: source.layerUrl,
-          prefix: "",
-          visibleLayers: source.group?.visibleLayers || [],
-          wmsGroupUrl: source.layerUrl,
-          customRestUrl: "",
-          layers: [], // Empty layers for mock data
-        }));
-
-        state.setLayerGroups("LIST", mockGroups);
-        state.setLayerGroups("FOLDER", mockGroups);
-
-        if (mockGroups.length > 0) {
-          const defaultGroup = mockGroups.find((g) => g.defaultGroup) || mockGroups[0];
-          state.setDefaultGroup(defaultGroup);
-        }
+        state.setLayersError(error instanceof Error ? `Failed to load layers: ${error.message}` : "Failed to load layers.");
       } finally {
         state.setIsLoading(false);
       }

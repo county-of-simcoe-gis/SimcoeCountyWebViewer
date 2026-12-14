@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import Layout from "@/components/Layout";
 import { useConfig } from "@/hooks/useConfig";
+import { useTOCStore } from "@/stores/tocStore";
 import { showURLWindow } from "@/utils/helpersUI";
 import { APP_VERSION, STORAGE_VERSION_KEY } from "@/utils/storageMigration";
 
@@ -253,5 +254,57 @@ describe("Layout revision history on version change", () => {
 
     await waitFor(() => expect(document.getElementById("map")).toBeInTheDocument());
     expect(showURLWindow).not.toHaveBeenCalled();
+  });
+});
+
+describe("Layout startup failures", () => {
+  let originalImpl: typeof useConfig;
+
+  beforeEach(() => {
+    originalImpl = vi.mocked(useConfig).getMockImplementation() as typeof useConfig;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.mocked(useConfig).mockImplementation(originalImpl);
+    useTOCStore.setState({ hasInitialized: false, isLoading: false, layersError: null });
+  });
+
+  it("shows the config error instead of an endless loading screen", async () => {
+    vi.mocked(useConfig).mockImplementation(() => ({
+      config: null,
+      loading: false,
+      error: 'The map "x" could not be found.',
+      reloadConfig: vi.fn(),
+    }));
+
+    render(<Layout />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Configuration Error");
+    expect(alert).toHaveTextContent('The map "x" could not be found.');
+    expect(screen.queryByText("Loading Application")).not.toBeInTheDocument();
+  });
+
+  it("releases the loading screen after the grace period while layers are still loading", () => {
+    vi.useFakeTimers();
+    useTOCStore.setState({ hasInitialized: true, isLoading: true });
+
+    render(<Layout />);
+    expect(screen.getByText("Loading Application")).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(screen.queryByText("Loading Application")).not.toBeInTheDocument();
+  });
+
+  it("shows a layer error panel when no layer sources could be loaded", () => {
+    useTOCStore.setState({ hasInitialized: true, layersError: "None of the layer sources could be loaded." });
+
+    render(<Layout />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Layer Error");
+    expect(screen.queryByText("Loading Application")).not.toBeInTheDocument();
   });
 });

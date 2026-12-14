@@ -3,6 +3,7 @@ import AzureADProvider from "next-auth/providers/azure-ad";
 import { AuthorizeUser } from "@/lib/authorizeUser";
 import { getUserGroups } from "@/lib/microsoftGraph";
 import { setAccessToken, getAccessToken, clearAccessToken } from "@/lib/accessTokenCache";
+import { ADMIN_LOCATION_NAME } from "@/types/mapSettings";
 import { JWT } from "next-auth/jwt";
 
 interface ExtendedToken extends JWT {
@@ -271,8 +272,9 @@ export const authOptions: NextAuthOptions = {
         console.log("[NextAuth JWT] Calling AuthorizeUser with groups:", groups);
         const authorization = await AuthorizeUser(groups);
         console.log("[NextAuth JWT] AuthorizeUser returned:", authorization);
-        if (authorization && authorization.roles.includes("gis_internal") && extendedToken.email?.endsWith("@simcoe.ca") && !authorization.locations.includes("COUNTY OF SIMCOE")) {
-          authorization.locations.push("COUNTY OF SIMCOE");
+        const adminEmailDomain = process.env.ADMIN_LOCATION_EMAIL_DOMAIN || "simcoe.ca";
+        if (authorization && authorization.roles.includes("gis_internal") && extendedToken.email?.endsWith(`@${adminEmailDomain}`) && !authorization.locations.includes(ADMIN_LOCATION_NAME)) {
+          authorization.locations.push(ADMIN_LOCATION_NAME);
         }
 
         //To Test roles and locations, override the returned roles and locations here. This is for testing purposes only.

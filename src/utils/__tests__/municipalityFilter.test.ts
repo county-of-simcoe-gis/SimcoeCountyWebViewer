@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useAppStore } from "@/stores/appStore";
 
 vi.mock("@/stores/appStore", () => ({
@@ -12,6 +12,10 @@ import { getActiveMunicipality, isPropertyInMunicipality, hasMunicipalityFilter,
 describe("municipalityFilter", () => {
   beforeEach(() => {
     vi.mocked(useAppStore.getState).mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe("getActiveMunicipality", () => {
@@ -114,6 +118,14 @@ describe("municipalityFilter", () => {
       expect(isCountyUser({ locations: ["Town of Innisfil"] })).toBe(false);
       expect(isCountyUser({ locations: [] })).toBe(false);
       expect(isCountyUser({})).toBe(false);
+    });
+
+    it("uses NEXT_PUBLIC_ADMIN_LOCATION_NAME when set", async () => {
+      vi.stubEnv("NEXT_PUBLIC_ADMIN_LOCATION_NAME", "Custom Admin Location");
+      vi.resetModules();
+      const { isCountyUser: isConfiguredAdmin } = await import("@/utils/municipalityFilter");
+      expect(isConfiguredAdmin({ locations: ["custom admin location"] })).toBe(true);
+      expect(isConfiguredAdmin({ locations: ["COUNTY OF SIMCOE"] })).toBe(false);
     });
   });
 

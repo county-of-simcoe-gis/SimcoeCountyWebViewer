@@ -56,10 +56,11 @@ export interface ApiErrorResponse {
 }
 
 export type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse;
-// Canonical location name for internal County of Simcoe staff. Used as the
+// Canonical location name for internal admin staff. Used as the
 // fallback authorization requirement for secured items that don't specify
 // any allowed_roles (see canAccessSecuredItem in src/lib/mapSettings.ts).
-export const COUNTY_OF_SIMCOE_LOCATION = "COUNTY OF SIMCOE";
+// Empty values (e.g. unset Docker build args) fall back to the default.
+export const ADMIN_LOCATION_NAME = process.env.NEXT_PUBLIC_ADMIN_LOCATION_NAME || "COUNTY OF SIMCOE";
 
 // Role and location checking utility function.
 // Combines user roles and locations into a single list so that access

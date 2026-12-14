@@ -4,6 +4,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { sqlTabular } from "@/lib/database/connections";
+import { ADMIN_LOCATION_NAME } from "@/types/mapSettings";
 
 export interface CondoChild {
   ARN: string;
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     // Get locations from query parameter (optional)
     const url = new URL(request.url);
-    const locations = url.searchParams.get("locations") || "COUNTY OF SIMCOE";
+    const locations = url.searchParams.get("locations") || ADMIN_LOCATION_NAME;
 
     const values = [
       { name: "condoArn", type: "NVarChar", typeOpts: { length: 250 }, value: arn },

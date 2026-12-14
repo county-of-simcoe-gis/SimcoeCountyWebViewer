@@ -16,6 +16,10 @@ import { buildEsriLegendItems, type EsriClassBreakRenderer, type EsriRenderer } 
 
 const LEGACY_RED_FOLDER_COLOR = "#cc0000";
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const SOURCE_REQUEST_TIMEOUT_MS = 60_000;
+
+/** Fresh per-request signal so a hung source fails instead of holding the layer list open. */
+const sourceRequestSignal = (): AbortSignal => AbortSignal.timeout(SOURCE_REQUEST_TIMEOUT_MS);
 
 export function resolveFolderColor(source: Pick<TOCSource, "folderColor" | "useRedFolder">): string {
   if (source.folderColor !== undefined) {
@@ -264,7 +268,7 @@ export function buildLayerFromWMS(group: Partial<TOCLayerGroup> & { secure?: boo
 export async function fetchWMSCapabilities(url: string, secured: boolean = false, token?: string): Promise<WMSCapabilitiesResponse> {
   try {
     const fetchOptions = await buildAuthFetchOptions(secured, token);
-    const response = await fetch(url, fetchOptions);
+    const response = await fetch(url, { ...fetchOptions, signal: sourceRequestSignal() });
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -460,7 +464,7 @@ async function fetchArcGISLegend(rootUrl: string, secured: boolean = false, toke
   }
 
   try {
-    const response = await fetch(legendUrl, { method: "GET", mode: "cors" });
+    const response = await fetch(legendUrl, { method: "GET", mode: "cors", signal: sourceRequestSignal() });
     if (!response.ok) return {};
 
     const data = await response.json();
@@ -527,7 +531,7 @@ type ESRIGroupDef = TOCLayerGroup & { rawLayers: BuildESRILayerOptions["layer"][
 async function resolveArcGISTokenParam(source: TOCSource): Promise<string> {
   if ((source as { appToken?: boolean }).appToken) {
     try {
-      const resp = await fetch(apiUrl("/api/secure/arcgis/token"), { method: "POST", credentials: "same-origin" });
+      const resp = await fetch(apiUrl("/api/secure/arcgis/token"), { method: "POST", credentials: "same-origin", signal: sourceRequestSignal() });
       if (resp.ok) {
         const data = await resp.json();
         const tokenParam = data?.access_token || data?.token || data?.accessToken || "";
@@ -700,7 +704,7 @@ export async function getGroupsFromArcGIS(source: TOCSource): Promise<TOCLayerGr
     let layersUrl = `${rootUrl}/layers?f=json`;
     if (tokenParam) layersUrl += `&token=${tokenParam}`;
 
-    const layersResponse = await fetch(layersUrl, { method: "GET", mode: "cors" });
+    const layersResponse = await fetch(layersUrl, { method: "GET", mode: "cors", signal: sourceRequestSignal() });
     if (!layersResponse.ok) {
       throw new Error(`HTTP ${layersResponse.status}: ${layersResponse.statusText}`);
     }
@@ -763,7 +767,7 @@ export async function getGroupsFromArcGISFeature(source: TOCSource): Promise<TOC
 
     const metadataUrl = new URL(layerUrl);
     metadataUrl.searchParams.set("f", "json");
-    const response = await fetch(metadataUrl.toString(), { method: "GET", mode: "cors" });
+    const response = await fetch(metadataUrl.toString(), { method: "GET", mode: "cors", signal: sourceRequestSignal() });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }

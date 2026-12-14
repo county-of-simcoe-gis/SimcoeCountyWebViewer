@@ -119,6 +119,8 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
 
     // Load search types
     const loadSearchTypes = async () => {
+      // Honor the map's default search type; falls back to "All" when unset or unavailable
+      const pickDefaultType = (types: SearchType[]) => types.find((t) => t.value === config.searchDefaultType?.value) ?? types[0];
       try {
         const response = await axiosInstance.get<string[]>(getSearchTypesURL());
         const result = response.data;
@@ -129,7 +131,7 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
           { label: "Map Layer", value: "Map Layer" },
         ];
         setBaseSearchTypes(types);
-        setSelectedType(types[0]);
+        setSelectedType(pickDefaultType(types));
       } catch (error) {
         console.error("Failed to load search types:", error);
         // Fallback to basic types
@@ -139,7 +141,7 @@ const Search: React.FC<SearchProps> = ({ onResultSelect, className = "", placeho
           { label: "Parcel", value: "Parcel" },
         ];
         setBaseSearchTypes(basicTypes);
-        setSelectedType(basicTypes[0]);
+        setSelectedType(pickDefaultType(basicTypes));
       }
     };
 
