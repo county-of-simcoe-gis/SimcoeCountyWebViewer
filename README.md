@@ -493,12 +493,12 @@ Edits on the host hot-reload inside the container. Container `node_modules` are 
 
 `docker-compose.demo.yml` (with the env files above) also starts:
 
-| Service          | Image                               | Host port (override)      | Purpose                                                                            |
-| ---------------- | ----------------------------------- | ------------------------- | ---------------------------------------------------------------------------------- |
-| `postgis`        | `postgis/postgis:17-3.5`            | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                    |
-| `geoserver`      | `docker.osgeo.org/geoserver:2.28.2` | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                     |
-| `geoserver-init` | `curlimages/curl`                   | —                         | One-shot (`init` profile, started by `npm run docker:demo`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
-| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`) | Map configuration editor at <http://localhost:3100/config> (see below).      |
+| Service          | Image                                       | Host port (override)      | Purpose                                                                                                                               |
+| ---------------- | ------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgis`        | `postgis/postgis:17-3.5`                    | `5433` (`POSTGIS_PORT`)   | PostgreSQL + PostGIS for the API (`tabular` and `weblive` DBs).                                                                       |
+| `geoserver`      | `docker.osgeo.org/geoserver:2.28.2`         | `8080` (`GEOSERVER_PORT`) | GeoServer at <http://localhost:8080/geoserver> (CORS enabled).                                                                        |
+| `geoserver-init` | `curlimages/curl`                           | —                         | One-shot (`init` profile, started by `npm run docker:demo`): creates workspace `simcoe` and PostGIS datastores `tabular` / `weblive`. |
+| `config`         | built from `../SimcoeCountyWebViewerConfig` | `3100` (`CONFIG_PORT`)    | Map configuration editor at <http://localhost:3100/config> (see below).                                                               |
 
 **Database initialization** runs once, the first time `postgis` starts with an empty volume (scripts in [docker/postgis/initdb](docker/postgis/initdb)):
 
@@ -543,6 +543,12 @@ Limitations:
 ---
 
 ## Revision History
+
+### v2.0.13 (2026-12-14)
+
+- **Loading and Error Handling** — Improved how the app handles startup loading and errors.
+- **Config Option Loading** — Fixed map configuration options not loading correctly.
+- **General Maintenance** — Updated dependencies.
 
 ### v2.0.12 (2026-12-07)
 
