@@ -625,8 +625,6 @@ function convertSettingsToAppConfig(settings: SettingsType & Record<string, unkn
 
 /**
  * Load configuration from the bundled src/config.json and process URL parameters.
- * (public/config.json is a build-time artifact produced by scripts/strip-secure-blocks.py
- * for the public deployment; the app itself always uses the bundled src/config.json.)
  */
 export async function loadConfig(configSecured: Record<string, unknown> = {}): Promise<AppConfig> {
   try {
