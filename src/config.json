@@ -15,7 +15,7 @@
   "printUrl": "https://opengis.simcoe.ca/print",
   "includeAppStats": true,
   "htmlIdentify": false,
-  "leftClickIdentify": false,
+  "leftClickIdentify": true,
   "excludeIdentifyTitleName": false,
   "allowIdentifyExport": true,
   "showFeedbackMessageOnStartup": false,
