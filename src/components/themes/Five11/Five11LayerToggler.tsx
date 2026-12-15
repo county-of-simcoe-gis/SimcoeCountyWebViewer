@@ -11,6 +11,7 @@ import axiosInstance from "@/lib/axiosInstance";
 import { LayerManager } from "@/utils/openlayers/LayerManager";
 import { useMapStore } from "@/stores/mapStore";
 import type { Five11LayerConfig } from "./types";
+import { buildActiveRoadClosuresUrl } from "./roadClosuresUrl";
 import { getPublicPath } from "@/utils/getPublicPath";
 import { buildEsriStyleFunction, buildEsriLegendItems } from "@/utils/esriSymbology";
 import { fetchArcGISService } from "@/utils/tocHelpers";
@@ -137,7 +138,7 @@ export default function Five11LayerToggler({ layer, visible, onVisibilityChange,
           const response = await axiosInstance.get<FeatureCollection>(apiPath, { signal: abortController.signal });
           data = response.data;
         } else {
-          const response = await fetch(layer.apiUrl, { signal: abortController.signal });
+          const response = await fetch(layer.filterExpired ? buildActiveRoadClosuresUrl(layer.apiUrl, new Date()) : layer.apiUrl, { signal: abortController.signal });
           data = (await response.json()) as FeatureCollection;
         }
 

@@ -111,7 +111,8 @@ export const five11Config: Five11Config = {
   ],
   roadClosuresToggleLayers: [
     {
-      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/5/query?where=1%3D1&outFields=*&f=geojson",
+      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/5/query?outFields=*&f=geojson",
+      filterExpired: true,
       symbologyUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/5",
       layerName: "511-roadclosures-blocks",
       displayName: "Blocks",
@@ -121,7 +122,8 @@ export const five11Config: Five11Config = {
       geometryType: "Point",
     },
     {
-      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/7/query?where=1%3D1&outFields=*&f=geojson",
+      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/7/query?outFields=*&f=geojson",
+      filterExpired: true,
       symbologyUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/7",
       layerName: "511-roadclosures-detours",
       displayName: "Detours",
@@ -131,7 +133,8 @@ export const five11Config: Five11Config = {
       geometryType: "LineString",
     },
     {
-      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/6/query?where=1%3D1&outFields=*&f=geojson",
+      apiUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/6/query?outFields=*&f=geojson",
+      filterExpired: true,
       symbologyUrl: "https://maps2.simcoe.ca/arcgis/rest/services/SimcoeCounty/RoadClosures_Public/FeatureServer/6",
       layerName: "511-roadclosures-closures",
       displayName: "Closures",
