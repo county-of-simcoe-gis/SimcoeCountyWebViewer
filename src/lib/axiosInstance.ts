@@ -9,7 +9,7 @@ const axiosInstance = axios.create({
   baseURL: `${basePath}/api`, // This baseURL will prepend /api to all requests made using this instance
 });
 
-/** Axios instance for fetching local public assets (e.g. /basemap/*.json, /config.json) with basePath */
+/** Axios instance for fetching local public assets (e.g. /basemap/*.json) with basePath */
 export const publicAxiosInstance = axios.create({
   baseURL: basePath,
 });
