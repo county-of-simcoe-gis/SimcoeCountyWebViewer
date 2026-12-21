@@ -544,6 +544,12 @@ Limitations:
 
 ## Revision History
 
+### v2.0.14 (2026-12-21)
+
+- **Active Road Closures** — The Blocks, Detours, and Closures layers show only road closures that are active now. Closures that have not started yet or have already ended are hidden, and closures with no start or end time stay visible.
+- **Left-Click Identify** — Left-click identify is enabled in the default map configuration.
+- **General Maintenance** — Bug fixes and package dependencies were updated.
+
 ### v2.0.13 (2026-12-14)
 
 - **Loading and Error Handling** — Improved how the app handles startup loading and errors.
