@@ -4,6 +4,8 @@
 
 export interface Five11LayerConfig {
   apiUrl: string;
+  /** Hide features whose endtime has passed (see buildActiveRoadClosuresUrl). */
+  filterExpired?: boolean;
   symbologyUrl?: string;
   layerName: string;
   displayName: string;
